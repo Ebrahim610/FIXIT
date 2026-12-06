@@ -1,63 +1,43 @@
+// VIEW: Request Details & Tracking. Shows one request; actions come from useRequestDetailsViewModel.
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { ActivityIndicator, Image, Text, View } from 'react-native';
 import AppButton from '@/components/ui/AppButton';
 import BackButton from '@/components/ui/BackButton';
 import Card from '@/components/ui/Card';
 import Chip from '@/components/ui/Chip';
 import InfoRow from '@/components/ui/InfoRow';
 import Input from '@/components/ui/Input';
-import MapPlaceholder from '@/components/ui/MapPlaceholder';
 import PhotoGrid from '@/components/ui/PhotoGrid';
 import Screen from '@/components/ui/Screen';
 import SectionTitle from '@/components/ui/SectionTitle';
-import { EmptyState, SuccessBanner } from '@/components/ui/StateViews';
+import { EmptyState, ErrorBanner, SuccessBanner } from '@/components/ui/StateViews';
 import StatusBadge from '@/components/ui/StatusBadge';
 import Timeline from '@/components/ui/Timeline';
-import { useRequests } from '@/context/requests';
-import { validateDescription } from '@/lib/validators';
-
-const REPORT_REASONS = ['Poor quality', 'Unprofessional behaviour', 'Overcharged', 'Did not show up'];
+import { REPORT_REASONS, useRequestDetailsViewModel } from '../viewmodels/useRequestDetailsViewModel';
 
 export default function RequestDetailsScreen() {
   const router = useRouter();
   const { id, created } = useLocalSearchParams<{ id: string; created?: string }>();
-  const { getRequest, cancelRequest, decideEstimate, reportDispute } = useRequests();
+  const vm = useRequestDetailsViewModel(id);
+  const request = vm.request;
 
-  const [showReport, setShowReport] = useState(false);
-  const [reason, setReason] = useState('');
-  const [details, setDetails] = useState('');
-  const [reasonError, setReasonError] = useState<string | undefined>();
-  const [detailsError, setDetailsError] = useState<string | undefined>();
-
-  const request = getRequest(id);
   if (!request) {
     return (
       <Screen>
         <BackButton />
-        <EmptyState title="Request not found" icon="alert-circle-outline" />
+        {vm.loading ? <ActivityIndicator className="mt-10" /> : <EmptyState title="Request not found" icon="alert-circle-outline" />}
       </Screen>
     );
   }
 
   const estimate = request.estimate;
-  const isActive = request.status !== 'completed' && request.status !== 'cancelled';
-  const canCancel = request.status === 'pending' || request.status === 'accepted';
-
-  const submitReport = () => {
-    const rError = reason ? undefined : 'Choose a reason.';
-    const dError = validateDescription(details);
-    setReasonError(rError);
-    setDetailsError(dError);
-    if (rError || dError) return;
-    reportDispute(request.id);
-    setShowReport(false);
-  };
 
   return (
     <Screen>
       <BackButton />
       {created === '1' ? <SuccessBanner message="Request sent! A technician will respond soon." /> : null}
+      {vm.syncError ? <ErrorBanner message={vm.syncError} /> : null}
+      {vm.actionError ? <ErrorBanner message={vm.actionError} /> : null}
 
       <View className="flex-row items-center justify-between">
         <Text className="text-2xl font-bold text-ink">{request.service}</Text>
@@ -71,7 +51,9 @@ export default function RequestDetailsScreen() {
         <InfoRow icon="calendar-outline" text={`${request.date}, ${request.time}`} />
         <InfoRow icon="location-outline" text={request.address} />
         <Text className="mt-1 text-sm text-ink-soft">{request.description}</Text>
-        {request.photos > 0 ? <View className="mt-3"><PhotoGrid count={request.photos} /></View> : null}
+        {request.photoUrls.length > 0 ? (
+          <View className="mt-3"><PhotoGrid uris={request.photoUrls} /></View>
+        ) : null}
       </Card>
 
       {estimate ? (
@@ -81,8 +63,8 @@ export default function RequestDetailsScreen() {
           <Text className="text-sm text-ink-soft">About {estimate.hours} hour(s) of work</Text>
           {estimate.decision === 'waiting' ? (
             <View className="mt-3 flex-row">
-              <AppButton title="Approve" onPress={() => decideEstimate(request.id, true)} className="mr-2 flex-1" />
-              <AppButton title="Decline" variant="danger" onPress={() => decideEstimate(request.id, false)} className="flex-1" />
+              <AppButton title="Approve" onPress={vm.approveEstimate} className="mr-2 flex-1" />
+              <AppButton title="Decline" variant="danger" onPress={vm.declineEstimate} className="flex-1" />
             </View>
           ) : (
             <Text className="mt-2 text-sm font-semibold text-ink-soft">
@@ -99,15 +81,34 @@ export default function RequestDetailsScreen() {
         </>
       ) : null}
 
-      {isActive && request.status !== 'pending' ? (
-        <>
-          <MapPlaceholder label="Technician location" height={110} />
-          <AppButton title="Get directions" variant="secondary" onPress={() => {}} className="mt-3" />
-        </>
+      {vm.isActive ? (
+        <AppButton title="Open address in Google Maps" variant="secondary" onPress={vm.openInMaps} className="mt-4" />
       ) : null}
 
-      {canCancel ? (
-        <AppButton title="Cancel request" variant="danger" onPress={() => cancelRequest(request.id)} className="mt-4" />
+      <SectionTitle title="Helpful videos" />
+      {vm.videosLoading ? (
+        <ActivityIndicator className="my-4" />
+      ) : vm.videosError ? (
+        <View>
+          <ErrorBanner message={vm.videosError} />
+          <AppButton title="Try again" variant="secondary" onPress={vm.reloadVideos} />
+        </View>
+      ) : vm.videos.length === 0 ? (
+        <Text className="text-sm text-ink-muted">No videos found for this service.</Text>
+      ) : (
+        vm.videos.map((video) => (
+          <Card key={video.id} onPress={() => vm.openVideo(video.id)} className="mb-2 flex-row items-center">
+            <Image source={{ uri: video.thumbnailUrl }} style={{ width: 96, height: 54, borderRadius: 8 }} />
+            <View className="ml-3 flex-1">
+              <Text className="text-sm font-semibold text-ink" numberOfLines={2}>{video.title}</Text>
+              <Text className="text-xs text-ink-muted">{video.channel}</Text>
+            </View>
+          </Card>
+        ))
+      )}
+
+      {vm.canCancel ? (
+        <AppButton title="Cancel request" variant="danger" onPress={vm.cancel} className="mt-4" />
       ) : null}
 
       {request.status === 'completed' ? (
@@ -122,27 +123,28 @@ export default function RequestDetailsScreen() {
             <Text className="mt-3 text-center text-sm font-semibold text-accent-dark">
               Your report was sent to the FixIt team.
             </Text>
-          ) : showReport ? (
+          ) : vm.showReport ? (
             <Card className="mt-3">
               <Text className="mb-2 font-bold text-ink">Report a problem</Text>
               <View className="flex-row flex-wrap">
                 {REPORT_REASONS.map((r) => (
-                  <Chip key={r} label={r} selected={reason === r} onPress={() => { setReason(r); setReasonError(undefined); }} />
+                  <Chip key={r} label={r} selected={vm.reason === r} onPress={() => vm.setReason(r)} />
                 ))}
               </View>
-              {reasonError ? <Text className="mb-2 text-xs text-rose-600">{reasonError}</Text> : null}
+              {vm.reportErrors.reason ? <Text className="mb-2 text-xs text-rose-600">{vm.reportErrors.reason}</Text> : null}
               <Input
                 label="Details"
-                value={details}
-                onChangeText={(t) => { setDetails(t); setDetailsError(undefined); }}
+                value={vm.details}
+                onChangeText={vm.setDetails}
                 placeholder="Tell us what happened"
                 multiline
-                error={detailsError}
+                maxLength={500}
+                error={vm.reportErrors.details}
               />
-              <AppButton title="Submit report" onPress={submitReport} />
+              <AppButton title="Submit report" onPress={vm.submitReport} />
             </Card>
           ) : (
-            <AppButton title="Report a problem" variant="ghost" onPress={() => setShowReport(true)} className="mt-2" />
+            <AppButton title="Report a problem" variant="ghost" onPress={vm.openReport} className="mt-2" />
           )}
         </View>
       ) : null}
