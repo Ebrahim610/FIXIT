@@ -32,6 +32,42 @@ export function validateDescription(value: string) {
   return undefined;
 }
 
+export const MAX_PHOTOS = 4;
+
+export type NewRequestForm = {
+  service: string;
+  description: string;
+  address: string;
+  date: string;
+  time: string;
+};
+
+export type FormErrors = Record<string, string | undefined>;
+
+// New Request form: one message per field, undefined when the field is fine.
+export function validateNewRequest(form: NewRequestForm, photoCount: number): FormErrors {
+  return {
+    service: form.service ? undefined : 'Choose a service.',
+    description: validateDescription(form.description),
+    address: validateRequired(form.address, 'Address'),
+    date: form.date ? undefined : 'Choose a date.',
+    time: form.time ? undefined : 'Choose a time slot.',
+    photos: photoCount > MAX_PHOTOS ? `You can add up to ${MAX_PHOTOS} photos.` : undefined,
+  };
+}
+
+// Report a problem form (Request Details).
+export function validateReport(reason: string, details: string): FormErrors {
+  return {
+    reason: reason ? undefined : 'Choose a reason.',
+    details: validateDescription(details),
+  };
+}
+
+export function hasErrors(errors: FormErrors) {
+  return Object.values(errors).some((message) => message);
+}
+
 export function validatePositiveNumber(value: string, fieldName: string) {
   const required = validateRequired(value, fieldName);
   if (required) return required;
