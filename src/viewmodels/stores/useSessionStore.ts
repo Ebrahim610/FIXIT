@@ -3,6 +3,9 @@
 import { create } from 'zustand';
 import { Profile } from '@/models/entities/Profile';
 import { fetchProfile, onAuthChange, signOut as signOutUser } from '@/models/repositories/authRepository';
+import { clearUserData } from '@/models/services/localStore';
+import { syncPending } from '@/models/services/sync';
+import { useRequestsStore } from '@/viewmodels/stores/useRequestsStore';
 
 type SessionState = {
   status: 'loading' | 'signedOut' | 'signedIn';
@@ -35,12 +38,21 @@ export const useSessionStore = create<SessionState>()((set) => ({
       }
     }),
 
+  // Log out: send any waiting offline changes, then remove this user's data from the phone,
+  // so the next person who signs in on it sees none of it.
   signOut: async () => {
     try {
+      await syncPending();
+    } catch (err: any) {
+      console.warn('Could not send waiting changes before log out:', err?.message);
+    }
+    try {
+      await clearUserData();
       await signOutUser();
     } catch (err: any) {
       console.warn('Sign out failed:', err?.message);
     }
+    useRequestsStore.setState({ requests: [] });
     set({ status: 'signedOut', profile: null, email: null });
   },
 
