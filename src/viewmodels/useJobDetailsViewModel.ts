@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { RequestStatus } from '@/models/entities/ServiceRequest';
 import { nextJobStep, waitsForEstimate } from '@/models/rules/jobStatus';
 import { FormErrors, hasErrors, validateEstimate } from '@/models/rules/validators';
+import { errorFeedback, successFeedback } from '@/models/services/feedback';
 import { useRequestsStore } from '@/viewmodels/stores/useRequestsStore';
 
 export const REJECT_REASONS = ['Fully booked', 'Outside my area', 'Not my service', 'Need more details'];
@@ -54,9 +55,11 @@ export function useJobDetailsViewModel(id: string) {
     try {
       const sent = await change();
       setState({ kind: 'success', message: sent ? doneMessage : SAVED_OFFLINE });
+      successFeedback();
       return true;
     } catch (err: any) {
       setState({ kind: 'error', message: err?.message ?? 'Could not save this change. Please try again.' });
+      errorFeedback();
       return false;
     }
   };
