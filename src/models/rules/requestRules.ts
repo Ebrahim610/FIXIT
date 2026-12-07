@@ -43,6 +43,15 @@ export function applyEstimateDecision(request: ServiceRequest, approve: boolean,
   };
 }
 
+// A request that arrived from Realtime: add it to the list, or replace our copy,
+// unless our copy is newer (a change made on this phone that is not sent yet).
+export function mergeIncoming(requests: ServiceRequest[], incoming: ServiceRequest): ServiceRequest[] {
+  const current = requests.find((r) => r.id === incoming.id);
+  if (!current) return [incoming, ...requests];
+  if (Date.parse(current.updatedAt) > Date.parse(incoming.updatedAt)) return requests;
+  return requests.map((r) => (r.id === incoming.id ? incoming : r));
+}
+
 export function isFinished(request: ServiceRequest) {
   return request.status === 'completed' || request.status === 'cancelled';
 }

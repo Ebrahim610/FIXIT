@@ -1,4 +1,4 @@
-// Fake rows used until the app reads them from Supabase (E6). Delete this file then.
+// Sample requests for the unit tests only. The app starts with an empty list and reads Supabase (E6).
 import { GeoPoint, ServiceRequest } from '@/models/entities/ServiceRequest';
 
 const NOW = '2026-10-01T09:00:00.000Z';

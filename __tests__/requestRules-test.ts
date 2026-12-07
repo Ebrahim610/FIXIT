@@ -1,7 +1,7 @@
 // UNIT TEST 2: the request rules the ViewModels use (approve / decline an estimate, tabs, new requests).
 import { ServiceRequest } from '../src/models/entities/ServiceRequest';
-import { INITIAL_REQUESTS } from '../src/models/sampleData/requests';
-import { applyEstimateDecision, canCancel, createRequest, filterByTab } from '../src/models/rules/requestRules';
+import { INITIAL_REQUESTS } from '../test-data/requests';
+import { applyEstimateDecision, canCancel, createRequest, filterByTab, mergeIncoming } from '../src/models/rules/requestRules';
 
 const NOW = '2026-12-01T10:00:00.000Z';
 
@@ -80,5 +80,25 @@ describe('My Requests tabs', () => {
   test('a request can be cancelled only before the technician is on the way', () => {
     expect(canCancel({ ...waiting, status: 'pending' })).toBe(true);
     expect(canCancel({ ...waiting, status: 'on_the_way' })).toBe(false);
+  });
+});
+
+describe('mergeIncoming (Realtime)', () => {
+  const mine = INITIAL_REQUESTS[0];
+
+  test('a new request from the other phone is added at the top', () => {
+    const incoming = { ...mine, id: 'new-one' };
+    expect(mergeIncoming([mine], incoming).map((r) => r.id)).toEqual(['new-one', mine.id]);
+  });
+
+  test('a newer copy replaces ours', () => {
+    const incoming = { ...mine, status: 'on_the_way' as const, updatedAt: '2030-01-01T00:00:00+00:00' };
+    expect(mergeIncoming([mine], incoming)).toEqual([incoming]);
+  });
+
+  test('an older copy does not undo a change made on this phone', () => {
+    const local = { ...mine, updatedAt: '2030-01-01T10:00:00.000Z' };
+    const incoming = { ...mine, status: 'cancelled' as const, updatedAt: '2030-01-01T09:00:00+00:00' };
+    expect(mergeIncoming([local], incoming)).toEqual([local]);
   });
 });

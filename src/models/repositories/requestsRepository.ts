@@ -102,11 +102,51 @@ export async function fetchRequests(userId: string | null = null): Promise<Servi
   return (data as RequestRow[]).map((row) => fromRow(row, userId));
 }
 
+// The columns that differ between two versions of a request (updated_at always differs after a change).
+// Only these are sent, so a change never overwrites a column the other phone changed.
+export function changedColumns(before: ServiceRequest, after: ServiceRequest): Partial<RequestRow> {
+  const old = toRow(before);
+  return Object.fromEntries(
+    Object.entries(toRow(after)).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(old[key as keyof RequestRow])),
+  );
+}
+
+// A new request, made on this phone.
 // upsert on id (Lab 06 Part 6): sending the same request twice updates one row, it never makes a copy.
-export async function saveRequests(requests: ServiceRequest[]) {
-  if (requests.length === 0) return;
-  const { error } = await client().from('requests').upsert(requests.map(toRow), { onConflict: 'id' });
+export async function insertRequest(row: Partial<RequestRow>) {
+  const { error } = await client().from('requests').upsert(row, { onConflict: 'id' });
   if (error) throw error;
+}
+
+// A change of a request that is already in Supabase: only the changed columns,
+// and only if Supabase has no newer change (its updated_at is not after ours).
+// Answers false when the change was skipped because another phone changed the request later.
+export async function updateRequest(id: string, changes: Partial<RequestRow>, changedAt: string) {
+  const { data, error } = await client()
+    .from('requests')
+    .update(changes)
+    .eq('id', id)
+    .lte('updated_at', changedAt)
+    .select('id');
+  if (error) throw error;
+  return data.length > 0;
+}
+
+// Live updates (Lab 06 Part 5): onChange gets every request row that is added or changed.
+// Row Level Security decides which rows this user hears about.
+// Returns the cleanup that removes the channel.
+export function listenToRequests(onChange: (row: RequestRow) => void) {
+  if (!isSupabaseConfigured || !supabase) return () => {};
+  const db = supabase;
+  const channel = db
+    .channel('requests-changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'requests' }, (payload) => {
+      if (payload.eventType !== 'DELETE') onChange(payload.new as RequestRow);
+    })
+    .subscribe();
+  return () => {
+    db.removeChannel(channel);
+  };
 }
 
 // Upload one photo (base64 from the image picker) and return where it is saved (Lab 06 section G).

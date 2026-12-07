@@ -8,7 +8,6 @@ import { NewRequestForm } from '@/models/rules/validators';
 
 const KEYS = {
   cache: 'fixit.cache.requests', // the last list read from the cloud
-  pending: 'fixit.pendingWrites', // changes made offline, waiting to be sent
   draft: 'fixit.drafts', // a New Request form that was not sent yet
   reviews: 'fixit.cache.reviews.', // + technician id: the last reviews read for that technician
   technicians: 'fixit.cache.technicians', // the last technician list read from the cloud
@@ -52,23 +51,6 @@ export async function cacheReviews(technicianId: string, reviews: Review[]) {
   await AsyncStorage.setItem(KEYS.reviews + technicianId, JSON.stringify(reviews));
 }
 
-// ----- offline queue: one entry per request id, the newest change wins -----
-export async function loadPending(): Promise<ServiceRequest[]> {
-  return (await readJson<ServiceRequest[]>(KEYS.pending)) ?? [];
-}
-
-export async function addPending(request: ServiceRequest) {
-  const pending = await loadPending();
-  const others = pending.filter((r) => r.id !== request.id);
-  await AsyncStorage.setItem(KEYS.pending, JSON.stringify([...others, request]));
-}
-
-export async function removePending(ids: string[]) {
-  const pending = await loadPending();
-  const left = pending.filter((r) => !ids.includes(r.id));
-  await AsyncStorage.setItem(KEYS.pending, JSON.stringify(left));
-}
-
 // ----- New Request draft -----
 export type RequestDraft = NewRequestForm & { technicianId: string | null };
 
@@ -88,5 +70,5 @@ export async function clearDraft() {
 export async function clearUserData() {
   const keys = await AsyncStorage.getAllKeys();
   const reviewKeys = keys.filter((key) => key.startsWith(KEYS.reviews));
-  await AsyncStorage.multiRemove([KEYS.cache, KEYS.pending, KEYS.draft, ...reviewKeys]);
+  await AsyncStorage.multiRemove([KEYS.cache, KEYS.draft, ...reviewKeys]);
 }
