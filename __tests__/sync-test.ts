@@ -1,12 +1,16 @@
 // UNIT TEST: the offline queue (Lab 06 Part 6), with SQLite and Supabase replaced by jest.mock.
-import { syncPending } from '../src/models/services/sync';
+import { syncPending, syncWhenOnline } from '../src/models/services/sync';
 
 const mockLoadWaiting = jest.fn();
 const mockMarkSynced = jest.fn();
 const mockInsert = jest.fn();
 const mockUpdate = jest.fn();
 
-jest.mock('@react-native-community/netinfo', () => ({ addEventListener: jest.fn() }));
+const mockAddListener = jest.fn();
+
+jest.mock('@react-native-community/netinfo', () => ({
+  addEventListener: (listener: unknown) => mockAddListener(listener),
+}));
 jest.mock('../src/models/services/db', () => ({
   loadWaiting: () => mockLoadWaiting(),
   markSynced: (...args: unknown[]) => mockMarkSynced(...args),
@@ -53,5 +57,31 @@ describe('syncPending', () => {
     await Promise.all([syncPending(), syncPending()]);
     const order = mockLoadWaiting.mock.invocationCallOrder[1];
     expect(order).toBeGreaterThan(mockMarkSynced.mock.invocationCallOrder[1]);
+  });
+});
+
+describe('syncWhenOnline', () => {
+  test('tells the screen when the phone goes offline, and sends the queue when it is back', async () => {
+    mockLoadWaiting.mockResolvedValue([]);
+    const onSynced = jest.fn();
+    const onConnection = jest.fn();
+    syncWhenOnline(onSynced, onConnection);
+    const listener = mockAddListener.mock.calls[0][0];
+
+    listener({ isConnected: false });
+    expect(onConnection).toHaveBeenLastCalledWith(false);
+    expect(mockLoadWaiting).not.toHaveBeenCalled();
+
+    listener({ isConnected: true });
+    expect(onConnection).toHaveBeenLastCalledWith(true);
+    await new Promise((done) => setTimeout(done, 0));
+    expect(onSynced).toHaveBeenCalledWith(0);
+  });
+
+  test('a connection that is not known yet is not shown as offline', () => {
+    const onConnection = jest.fn();
+    syncWhenOnline(jest.fn(), onConnection);
+    mockAddListener.mock.calls[0][0]({ isConnected: null });
+    expect(onConnection).toHaveBeenCalledWith(true);
   });
 });

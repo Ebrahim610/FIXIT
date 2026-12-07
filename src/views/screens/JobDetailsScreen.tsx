@@ -44,6 +44,7 @@ export default function JobDetailsScreen() {
         <StatusBadge status={job.status} />
       </View>
       <Text className="mt-1 text-sm text-ink-muted">Customer: {job.customerName}</Text>
+      {vm.canCall ? <AppButton title="Call the customer" variant="secondary" onPress={vm.callCustomer} className="mt-3" /> : null}
 
       {vm.state.kind === 'success' ? <View className="mt-4"><SuccessBanner message={vm.state.message} /></View> : null}
       {vm.state.kind === 'error' ? <View className="mt-4"><ErrorBanner message={vm.state.message} /></View> : null}
@@ -51,6 +52,7 @@ export default function JobDetailsScreen() {
       <Card className="mt-4">
         <InfoRow icon="calendar-outline" text={`${job.date}, ${job.time}`} />
         <InfoRow icon="location-outline" text={job.address} />
+        {vm.distance ? <InfoRow icon="navigate-outline" text={vm.distance} /> : null}
         <Text className="mt-1 text-sm text-ink-soft">{job.description}</Text>
         {job.photoUrls.length > 0 ? (
           <View className="mt-3">

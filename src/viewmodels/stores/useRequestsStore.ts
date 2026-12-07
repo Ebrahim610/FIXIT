@@ -10,6 +10,7 @@ import { fetchRequests, fromRow, listenToRequests } from '@/models/repositories/
 import { canMoveTo } from '@/models/rules/jobStatus';
 import { applyEstimateDecision, createRequest, mergeIncoming, NewRequestInput } from '@/models/rules/requestRules';
 import { cacheRequests, loadCachedRequests } from '@/models/services/localStore';
+import { countWaiting } from '@/models/services/db';
 import { saveChange, syncPending, syncWhenOnline } from '@/models/services/sync';
 
 export type { NewRequestInput };
@@ -21,6 +22,8 @@ type RequestsState = {
   requests: ServiceRequest[];
   loading: boolean;
   syncError: string | null;
+  online: boolean; // from NetInfo
+  waiting: number; // changes saved on the phone that Supabase does not have yet
   startSync: () => () => void;
   listen: (userId: string) => () => void;
   refresh: () => Promise<void>;
@@ -43,8 +46,16 @@ export const useRequestsStore = create<RequestsState>()((set, get) => {
     if (!get().loading) cacheRequests(requests).catch(() => {});
   };
 
+  // read how many changes still wait in SQLite (after every save and sync)
+  const updateWaiting = () => {
+    countWaiting()
+      .then((waiting) => set({ waiting }))
+      .catch(() => {});
+  };
+
   // After a sync: a skipped change means another phone was newer, so read the latest copy.
   const afterSync = (skipped: number) => {
+    updateWaiting();
     if (skipped === 0) {
       set({ syncError: null });
       return;
@@ -65,6 +76,7 @@ export const useRequestsStore = create<RequestsState>()((set, get) => {
     } catch (err: any) {
       console.warn('Saved offline, will retry:', err?.message);
       set({ syncError: OFFLINE_MESSAGE });
+      updateWaiting();
       return false;
     }
   };
@@ -86,11 +98,13 @@ export const useRequestsStore = create<RequestsState>()((set, get) => {
     requests: [], // filled from the phone's copy and Supabase after sign in
     loading: true,
     syncError: null,
+    online: true,
+    waiting: 0,
 
     // Called once by the root layout. Returns the cleanup that stops listening to NetInfo.
     startSync: () => {
       get().refresh();
-      return syncWhenOnline(afterSync);
+      return syncWhenOnline(afterSync, (online) => set({ online }));
     },
 
     // Called by the root layout while someone is signed in. Returns the cleanup that removes the channel.
@@ -113,6 +127,7 @@ export const useRequestsStore = create<RequestsState>()((set, get) => {
         set({ syncError: 'Could not reach the server. Showing the requests saved on this phone.' });
       } finally {
         set({ loading: false });
+        updateWaiting();
       }
     },
 

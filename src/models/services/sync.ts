@@ -44,8 +44,10 @@ export async function saveChange(before: ServiceRequest | null, after: ServiceRe
 }
 
 // When the connection comes back, send what waits. Returns the function that stops listening.
-export function syncWhenOnline(onSynced: (skipped: number) => void) {
+// onConnection is told every time the phone goes online or offline.
+export function syncWhenOnline(onSynced: (skipped: number) => void, onConnection: (online: boolean) => void) {
   return NetInfo.addEventListener((state) => {
+    onConnection(state.isConnected !== false); // null = not known yet, so do not say offline
     if (state.isConnected) {
       syncPending()
         .then(onSynced)

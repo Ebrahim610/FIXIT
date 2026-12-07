@@ -4,13 +4,17 @@
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import { GeoPoint, RequestStatus } from '@/models/entities/ServiceRequest';
+import { fetchCustomerPhone } from '@/models/repositories/requestsRepository';
+import { phoneCallUrl } from '@/models/rules/contact';
 import { directionsUrl } from '@/models/rules/directions';
+import { distanceKm, distanceLabel } from '@/models/rules/distance';
 import { nextJobStep, waitsForEstimate } from '@/models/rules/jobStatus';
 import { isFinished } from '@/models/rules/requestRules';
 import { addressToPoint } from '@/models/services/location';
 import { FormErrors, hasErrors, validateEstimate } from '@/models/rules/validators';
 import { errorFeedback, successFeedback } from '@/models/services/feedback';
 import { useRequestsStore } from '@/viewmodels/stores/useRequestsStore';
+import { useMyLocation } from '@/viewmodels/useMyLocation';
 
 export const REJECT_REASONS = ['Fully booked', 'Outside my area', 'Not my service', 'Need more details'];
 
@@ -42,6 +46,8 @@ export function useJobDetailsViewModel(id: string) {
   const [rejectReason, setRejectReason] = useState('');
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [foundPoint, setFoundPoint] = useState<GeoPoint | null>(null);
+  const [customerPhone, setCustomerPhone] = useState<string | null>(null);
+  const here = useMyLocation();
 
   // A request saved without GPS has only the typed address: find it on the map once.
   const address = job?.address;
@@ -60,6 +66,23 @@ export function useJobDetailsViewModel(id: string) {
   }, [address, hasPoint]);
 
   const mapPoint = job?.location ?? foundPoint;
+  const open = !!job && !isFinished(job);
+
+  // The customer's number, read from Supabase while the job is open (08_customer_phone.sql).
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    fetchCustomerPhone(id)
+      .then((phone) => {
+        if (active) setCustomerPhone(phone);
+      })
+      .catch(() => {}); // offline or no number: the Call button stays hidden
+    return () => {
+      active = false;
+    };
+  }, [id, open]);
+
+  const callUrl = open ? phoneCallUrl(customerPhone) : null;
 
   const nextStatus = job ? nextJobStep(job) : null;
 
@@ -120,12 +143,24 @@ export function useJobDetailsViewModel(id: string) {
     }
   };
 
+  const callCustomer = async () => {
+    if (!callUrl) return;
+    try {
+      await Linking.openURL(callUrl);
+    } catch {
+      setState({ kind: 'error', message: 'Could not open the phone app on this phone.' });
+    }
+  };
+
   return {
     job,
+    distance: open && here && mapPoint ? distanceLabel(distanceKm(here, mapPoint)) : null,
+    canCall: callUrl !== null,
+    callCustomer,
     state,
     mapPoint,
     pointFromAddress: !hasPoint && foundPoint !== null,
-    canGetDirections: !!job && !isFinished(job),
+    canGetDirections: open,
     openDirections,
     price,
     setPrice,

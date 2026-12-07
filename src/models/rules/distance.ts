@@ -26,3 +26,10 @@ export function withDistances(technicians: Technician[], from: GeoPoint | null):
         : null,
   }));
 }
+
+// The distance as the technician reads it: "400 m away", "3.2 km away".
+export function distanceLabel(km: number): string {
+  if (km < 0.1) return 'Less than 100 m away';
+  if (km < 1) return `${Math.round(km * 1000)} m away`;
+  return `${km} km away`;
+}
