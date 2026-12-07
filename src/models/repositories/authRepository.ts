@@ -87,3 +87,10 @@ export function onAuthChange(callback: (userId: string | null, email: string | n
   });
   return () => data.subscription.unsubscribe();
 }
+
+// The id of the user signed in on this phone, or null. Read from the saved session, so it works offline.
+export async function currentUserId(): Promise<string | null> {
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user.id ?? null;
+}
