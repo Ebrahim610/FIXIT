@@ -1,1 +1,1 @@
-export { default } from '@/features/jobs/screens/DashboardScreen';
+export { default } from '@/views/screens/DashboardScreen';

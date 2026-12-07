@@ -1,5 +1,5 @@
 // UNIT TEST 1: the New Request form validation (Model rule, no screen needed).
-import { hasErrors, NewRequestForm, validateNewRequest } from '../src/lib/validators';
+import { hasErrors, NewRequestForm, validateNewRequest } from '../src/models/rules/validators';
 
 const validForm: NewRequestForm = {
   service: 'Plumbing',
