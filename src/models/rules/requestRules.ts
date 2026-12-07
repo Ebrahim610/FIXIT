@@ -52,6 +52,18 @@ export function mergeIncoming(requests: ServiceRequest[], incoming: ServiceReque
   return requests.map((r) => (r.id === incoming.id ? incoming : r));
 }
 
+// Admin (UC-19): a report is open until the admin writes an outcome.
+export function isReportOpen(request: ServiceRequest) {
+  return request.disputed && !request.disputeOutcome;
+}
+
+// The reported requests for the admin: open ones first, then the newest.
+export function reportedRequests(requests: ServiceRequest[]) {
+  return requests
+    .filter((r) => r.disputed)
+    .sort((a, b) => Number(isReportOpen(b)) - Number(isReportOpen(a)) || Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+}
+
 export function isFinished(request: ServiceRequest) {
   return request.status === 'completed' || request.status === 'cancelled';
 }

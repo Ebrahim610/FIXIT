@@ -60,7 +60,13 @@ export default function JobDetailsScreen() {
       </Card>
 
       <View className="mt-3">
-        <LocationMap point={job.location} title={job.address} />
+        <LocationMap point={vm.mapPoint} title={job.address} />
+        {vm.pointFromAddress ? (
+          <Text className="mt-1 text-xs text-ink-muted">Place found from the address, so it may be a little off.</Text>
+        ) : null}
+        {vm.canGetDirections ? (
+          <AppButton title="Get directions" variant="secondary" onPress={vm.openDirections} className="mt-2" />
+        ) : null}
       </View>
 
       {vm.canSendEstimate ? (

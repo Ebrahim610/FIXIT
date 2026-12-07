@@ -109,3 +109,44 @@ export function validateEstimate(price: string, hours: string): FormErrors {
     hours: hoursError ?? (Number(hours) > MAX_ESTIMATE_HOURS ? `One visit can be at most ${MAX_ESTIMATE_HOURS} hours.` : undefined),
   };
 }
+
+export const MAX_ABOUT_LENGTH = 500;
+export const MAX_PRICE_FROM = 100000; // EGP
+
+// Edit profile form (technician, UC-11/UC-12). The numbers are kept as typed text until they are valid.
+export type TechnicianProfileForm = {
+  services: string[];
+  area: string;
+  about: string;
+  priceFrom: string;
+  experienceYears: string;
+};
+
+export function validateTechnicianProfile(form: TechnicianProfileForm): FormErrors {
+  const about = form.about.trim();
+  const years = Number(form.experienceYears);
+  const priceError = validatePositiveNumber(form.priceFrom, 'Starting price');
+  return {
+    services: form.services.length > 0 ? undefined : 'Choose at least one service.',
+    area: validateRequired(form.area, 'Area'),
+    about:
+      about.length < 20
+        ? 'Tell customers about your work (at least 20 characters).'
+        : about.length > MAX_ABOUT_LENGTH
+          ? `Please keep it under ${MAX_ABOUT_LENGTH} characters.`
+          : undefined,
+    priceFrom: priceError ?? (Number(form.priceFrom) > MAX_PRICE_FROM ? `The starting price must be at most ${MAX_PRICE_FROM} EGP.` : undefined),
+    experienceYears:
+      form.experienceYears.trim() !== '' && Number.isInteger(years) && years >= 0 && years <= 60
+        ? undefined
+        : 'Enter your years of experience as a whole number from 0 to 60.',
+  };
+}
+
+// Admin outcome of a reported request (UC-19).
+export function validateOutcome(outcome: string) {
+  const text = outcome.trim();
+  if (text.length < 10) return 'Write what was decided (at least 10 characters).';
+  if (text.length > MAX_REVIEW_LENGTH) return `Please keep it under ${MAX_REVIEW_LENGTH} characters.`;
+  return undefined;
+}

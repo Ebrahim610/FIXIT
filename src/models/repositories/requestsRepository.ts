@@ -28,6 +28,7 @@ export type RequestRow = {
   disputed: boolean;
   dispute_reason: string | null;
   dispute_details: string | null;
+  dispute_outcome?: string | null; // 06_admin_reports.sql
   reviewed: boolean;
   rejected_reason: string | null;
   updated_at: string;
@@ -53,6 +54,8 @@ export function toRow(r: ServiceRequest): RequestRow {
     disputed: r.disputed,
     dispute_reason: r.disputeReason ?? null,
     dispute_details: r.disputeDetails ?? null,
+    // only sent once the admin wrote it, so a new request never sends a column the admin owns
+    ...(r.disputeOutcome !== undefined ? { dispute_outcome: r.disputeOutcome } : {}),
     reviewed: r.reviewed,
     rejected_reason: r.rejectedReason ?? null,
     updated_at: r.updatedAt,
@@ -81,6 +84,7 @@ export function fromRow(row: RequestRow, userId: string | null = null): ServiceR
     disputed: row.disputed,
     disputeReason: row.dispute_reason ?? undefined,
     disputeDetails: row.dispute_details ?? undefined,
+    disputeOutcome: row.dispute_outcome ?? undefined,
     reviewed: row.reviewed,
     rejectedReason: row.rejected_reason ?? undefined,
     updatedAt: row.updated_at,

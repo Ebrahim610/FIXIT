@@ -32,6 +32,7 @@ export type ServiceRequest = {
   disputed: boolean;
   disputeReason?: string;
   disputeDetails?: string;
+  disputeOutcome?: string; // written by the admin when the report is closed (E12)
   reviewed: boolean;
   rejectedReason?: string;
   updatedAt: string; // ISO date, the last change wins when two phones change the same request

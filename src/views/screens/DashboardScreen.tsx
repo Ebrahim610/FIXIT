@@ -15,7 +15,7 @@ export default function DashboardScreen() {
   const router = useRouter();
   const vm = useDashboardViewModel();
   const reviewsVm = vm.reviews;
-  const { newRequests, activeJobs } = vm;
+  const { newRequests, activeJobs, completedJobs } = vm;
 
   // the route guard in _layout.tsx moves to the login screen once signed out
   const handleLogout = () => {
@@ -62,6 +62,7 @@ export default function DashboardScreen() {
         </View>
       </View>
 
+      <AppButton title="Edit profile" variant="secondary" onPress={() => router.push('/tech/profile')} className="mt-3" />
       <AppButton
         title={vm.refreshing ? 'Refreshing…' : 'Refresh jobs'}
         variant="secondary"
@@ -87,6 +88,22 @@ export default function DashboardScreen() {
           <Text className="font-bold text-ink">{job.service} · {job.customerName}</Text>
           <Text className="mb-2 text-sm text-ink-muted">{job.date}, {job.time}</Text>
           <StatusBadge status={job.status} />
+        </Card>
+      ))}
+
+      <SectionTitle title={`Completed jobs (${completedJobs.length})`} />
+      {completedJobs.length === 0 ? <Text className="text-sm text-ink-muted">No completed jobs yet.</Text> : null}
+      {completedJobs.length > 0 ? (
+        <Text className="mb-2 text-sm text-ink-soft">Earned from these jobs: {vm.earned} EGP</Text>
+      ) : null}
+      {completedJobs.map((job) => (
+        <Card key={job.id} onPress={() => router.push(`/tech/jobs/${job.id}`)} className="mb-3">
+          <View className="flex-row items-center justify-between">
+            <Text className="font-bold text-ink">{job.service} · {job.customerName}</Text>
+            {job.estimate ? <Text className="font-semibold text-ink">{job.estimate.price} EGP</Text> : null}
+          </View>
+          <Text className="text-sm text-ink-muted">{job.date}, {job.time}</Text>
+          <Text className="text-xs text-ink-faint">{job.reviewed ? 'Reviewed by the customer' : 'No review yet'}</Text>
         </Card>
       ))}
 

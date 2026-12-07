@@ -1,8 +1,13 @@
 // VIEWMODEL for the Job Details screen (technician): the estimate form, declining a job,
-// and moving the job to its next step. The screen only shows what this hook returns.
-import { useState } from 'react';
-import { RequestStatus } from '@/models/entities/ServiceRequest';
+// moving the job to its next step, and the map with directions to the customer (E9).
+// The screen only shows what this hook returns.
+import { useEffect, useState } from 'react';
+import { Linking } from 'react-native';
+import { GeoPoint, RequestStatus } from '@/models/entities/ServiceRequest';
+import { directionsUrl } from '@/models/rules/directions';
 import { nextJobStep, waitsForEstimate } from '@/models/rules/jobStatus';
+import { isFinished } from '@/models/rules/requestRules';
+import { addressToPoint } from '@/models/services/location';
 import { FormErrors, hasErrors, validateEstimate } from '@/models/rules/validators';
 import { errorFeedback, successFeedback } from '@/models/services/feedback';
 import { useRequestsStore } from '@/viewmodels/stores/useRequestsStore';
@@ -36,6 +41,25 @@ export function useJobDetailsViewModel(id: string) {
   const [declining, setDeclining] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   const [state, setState] = useState<State>({ kind: 'idle' });
+  const [foundPoint, setFoundPoint] = useState<GeoPoint | null>(null);
+
+  // A request saved without GPS has only the typed address: find it on the map once.
+  const address = job?.address;
+  const hasPoint = !!job?.location;
+  useEffect(() => {
+    if (!address || hasPoint) return;
+    let active = true; // the screen may close before the answer arrives
+    addressToPoint(address)
+      .then((point) => {
+        if (active) setFoundPoint(point);
+      })
+      .catch(() => {}); // not found: the map says "No map location"
+    return () => {
+      active = false;
+    };
+  }, [address, hasPoint]);
+
+  const mapPoint = job?.location ?? foundPoint;
 
   const nextStatus = job ? nextJobStep(job) : null;
 
@@ -87,9 +111,22 @@ export function useJobDetailsViewModel(id: string) {
     await run(() => setStatus(job.id, nextStatus), 'Job updated. The customer can see the new status.');
   };
 
+  const openDirections = async () => {
+    if (!job) return;
+    try {
+      await Linking.openURL(directionsUrl(mapPoint, job.address));
+    } catch {
+      setState({ kind: 'error', message: 'Could not open Google Maps on this phone.' });
+    }
+  };
+
   return {
     job,
     state,
+    mapPoint,
+    pointFromAddress: !hasPoint && foundPoint !== null,
+    canGetDirections: !!job && !isFinished(job),
+    openDirections,
     price,
     setPrice,
     hours,

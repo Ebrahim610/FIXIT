@@ -119,7 +119,12 @@ export default function RequestDetailsScreen() {
             <Text className="text-center text-sm text-ink-muted">Thanks, you already reviewed this job.</Text>
           )}
 
-          {request.disputed ? (
+          {request.disputed && request.disputeOutcome ? (
+            <Card className="mt-3">
+              <Text className="text-xs font-semibold uppercase text-ink-muted">Your report was closed</Text>
+              <Text className="text-sm text-ink-soft">{request.disputeOutcome}</Text>
+            </Card>
+          ) : request.disputed ? (
             <Text className="mt-3 text-center text-sm font-semibold text-accent-dark">
               Your report was sent to the FixIt team.
             </Text>
