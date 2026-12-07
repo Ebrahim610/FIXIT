@@ -6,7 +6,7 @@ import Input from '@/views/components/Input';
 import ReviewCard from '@/views/components/ReviewCard';
 import Screen from '@/views/components/Screen';
 import SectionTitle from '@/views/components/SectionTitle';
-import { ErrorBanner } from '@/views/components/StateViews';
+import { ErrorBanner, SyncBanner } from '@/views/components/StateViews';
 import StatusBadge from '@/views/components/StatusBadge';
 import { colors } from '@/views/theme/tokens';
 import { useDashboardViewModel } from '@/viewmodels/useDashboardViewModel';
@@ -31,6 +31,12 @@ export default function DashboardScreen() {
         </View>
         <AppButton title="Log out" variant="ghost" onPress={handleLogout} />
       </View>
+
+      {vm.syncMessage ? (
+        <View className="mt-3">
+          <SyncBanner message={vm.syncMessage} offline={!vm.online} />
+        </View>
+      ) : null}
 
       <Card className="mt-4 flex-row items-center justify-between">
         <View>
@@ -77,6 +83,7 @@ export default function DashboardScreen() {
         <Card key={job.id} onPress={() => router.push(`/tech/jobs/${job.id}`)} className="mb-3">
           <Text className="font-bold text-ink">{job.service} · {job.customerName}</Text>
           <Text className="mb-2 text-sm text-ink-muted">{job.date}, {job.time}</Text>
+          {vm.jobDistance(job) ? <Text className="mb-1 text-xs font-semibold text-brand">{vm.jobDistance(job)}</Text> : null}
           <Text className="text-sm text-ink-soft" numberOfLines={2}>{job.description}</Text>
         </Card>
       ))}
@@ -87,6 +94,7 @@ export default function DashboardScreen() {
         <Card key={job.id} onPress={() => router.push(`/tech/jobs/${job.id}`)} className="mb-3">
           <Text className="font-bold text-ink">{job.service} · {job.customerName}</Text>
           <Text className="mb-2 text-sm text-ink-muted">{job.date}, {job.time}</Text>
+          {vm.jobDistance(job) ? <Text className="mb-2 text-xs font-semibold text-brand">{vm.jobDistance(job)}</Text> : null}
           <StatusBadge status={job.status} />
         </Card>
       ))}

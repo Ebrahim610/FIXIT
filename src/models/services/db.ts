@@ -60,6 +60,13 @@ export async function loadWaiting(): Promise<PendingChange[]> {
   }));
 }
 
+// How many changes wait to be sent (shown on the dashboard).
+export async function countWaiting() {
+  const db = await dbPromise;
+  const row = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM pending_changes WHERE synced = 0');
+  return row?.n ?? 0;
+}
+
 // Mark a change as sent, but only if it did not change again while it was being sent:
 // a newer change has a newer updated_at, so this UPDATE skips it and it stays waiting.
 export async function markSynced(id: string, updatedAt: string) {

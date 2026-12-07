@@ -26,6 +26,16 @@ export function ErrorBanner({ message }: { message: string }) {
   );
 }
 
+// Offline and waiting changes (bonus 1): yellow while offline, so it does not look like an error.
+export function SyncBanner({ message, offline }: { message: string; offline: boolean }) {
+  return (
+    <View className="mb-3 flex-row items-center rounded-xl border border-amber-200 bg-amber-50 p-3">
+      <Ionicons name={offline ? 'cloud-offline-outline' : 'cloud-upload-outline'} size={18} color="#92400e" />
+      <Text className="ml-2 flex-1 text-sm text-amber-800">{message}</Text>
+    </View>
+  );
+}
+
 export function SuccessBanner({ message }: { message: string }) {
   return (
     <View className="mb-3 rounded-xl border border-brand-light bg-brand-light p-3">

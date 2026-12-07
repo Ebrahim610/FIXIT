@@ -153,6 +153,15 @@ export function listenToRequests(onChange: (row: RequestRow) => void) {
   };
 }
 
+// The phone number of a job's customer, for the technician's Call button.
+// Technicians cannot read customer profiles, so a database function (08_customer_phone.sql) answers,
+// and only for the job's own technician while the job is not finished. null = no number to show.
+export async function fetchCustomerPhone(requestId: string): Promise<string | null> {
+  const { data, error } = await client().rpc('customer_phone', { request_id: requestId });
+  if (error) throw error;
+  return data;
+}
+
 // Upload one photo (base64 from the image picker) and return where it is saved (Lab 06 section G).
 // The bucket is private (A3), so we keep the path, not a public link.
 export async function uploadPhoto(requestId: string, index: number, base64: string): Promise<string> {
