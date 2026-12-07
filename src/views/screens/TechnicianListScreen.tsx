@@ -47,10 +47,11 @@ export default function TechnicianListScreen() {
 
       <Segmented options={['List', 'Map']} value={vm.view} onChange={vm.setView} />
 
-      <Text className="my-3 text-sm text-ink-muted">{vm.results.length} technicians found</Text>
+      <Text className="my-3 text-sm text-ink-muted">{vm.results.length} technicians found · {vm.sortLabel}</Text>
 
       {vm.view === 'Map' ? <MapPlaceholder label="Map view (Google Maps comes in Phase 2)" height={180} /> : null}
 
+      {vm.locationNotice ? <Text className="mb-2 text-xs text-ink-muted">{vm.locationNotice}</Text> : null}
       {vm.offlineNotice ? <ErrorBanner message={vm.offlineNotice} /> : null}
       {vm.error ? (
         <>

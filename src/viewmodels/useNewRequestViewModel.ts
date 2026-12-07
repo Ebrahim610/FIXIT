@@ -146,7 +146,7 @@ export function useNewRequestViewModel(technicianId: string | null, presetServic
           description: form.description,
           photoUrls,
           address: form.address,
-          location: null,
+          location: useTechniciansStore.getState().myLocation, // the phone's GPS, when allowed
           date: form.date,
           time: form.time,
           technicianId: technician.id,

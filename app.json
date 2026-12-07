@@ -34,7 +34,13 @@
         }
       ],
       "expo-sqlite",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "FixIt uses your location to show the nearest technicians and to send your address with a request."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -10,6 +10,9 @@ export function useTechnicianListViewModel(initialSearch = '', initialCategory =
   const state = useTechniciansStore((s) => s.state);
   const offlineNotice = useTechniciansStore((s) => s.offlineNotice);
   const loadOnce = useTechniciansStore((s) => s.loadOnce);
+  const locateOnce = useTechniciansStore((s) => s.locateOnce);
+  const locationNotice = useTechniciansStore((s) => s.locationNotice);
+  const located = useTechniciansStore((s) => s.myLocation !== null);
   const reload = useTechniciansStore((s) => s.load);
 
   const [search, setSearch] = useState(initialSearch);
@@ -20,7 +23,8 @@ export function useTechnicianListViewModel(initialSearch = '', initialCategory =
 
   useEffect(() => {
     loadOnce();
-  }, [loadOnce]);
+    locateOnce();
+  }, [loadOnce, locateOnce]);
 
   const results = searchTechnicians(technicians, { search, category, onlyAvailable, topRated });
 
@@ -39,6 +43,8 @@ export function useTechnicianListViewModel(initialSearch = '', initialCategory =
     loading: state.kind === 'loading' && technicians.length === 0,
     error: state.kind === 'error' ? state.message : null,
     offlineNotice,
+    locationNotice,
+    sortLabel: located ? 'Nearest first' : 'Best rated first',
     reload,
   };
 }
