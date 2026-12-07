@@ -1,25 +1,28 @@
 // SHARED VIEWMODEL (Zustand, Lab 04): the list of service requests that every screen reads
 // (Home, My Requests, Request Details, Dashboard, Job Details, Review).
-// It is local-first (Lab 06 Part 6): a change shows at once, is saved on the phone,
+// It is local-first (Lab 06 Part 6): a change shows at once, is saved on the phone (SQLite),
 // and is sent to Supabase; offline changes wait and are sent when the phone is online again.
+// Changes made on the other phone arrive live through Realtime (Lab 06 Part 5).
 import { create } from 'zustand';
 import { RequestStatus, ServiceRequest } from '@/models/entities/ServiceRequest';
 import { currentUserId } from '@/models/repositories/authRepository';
-import { fetchRequests } from '@/models/repositories/requestsRepository';
+import { fetchRequests, fromRow, listenToRequests } from '@/models/repositories/requestsRepository';
 import { canMoveTo } from '@/models/rules/jobStatus';
-import { applyEstimateDecision, createRequest, NewRequestInput } from '@/models/rules/requestRules';
+import { applyEstimateDecision, createRequest, mergeIncoming, NewRequestInput } from '@/models/rules/requestRules';
 import { cacheRequests, loadCachedRequests } from '@/models/services/localStore';
 import { saveChange, syncPending, syncWhenOnline } from '@/models/services/sync';
 
 export type { NewRequestInput };
 
 const OFFLINE_MESSAGE = 'You are offline. Changes are saved on this phone and will be sent when you are back online.';
+const CONFLICT_MESSAGE = 'This request was changed on another phone after your change, so your change was not saved. Showing the latest version.';
 
 type RequestsState = {
   requests: ServiceRequest[];
   loading: boolean;
   syncError: string | null;
   startSync: () => () => void;
+  listen: (userId: string) => () => void;
   refresh: () => Promise<void>;
   addRequest: (input: NewRequestInput, customerName: string) => string;
   cancelRequest: (id: string) => void;
@@ -39,13 +42,25 @@ export const useRequestsStore = create<RequestsState>()((set, get) => {
     if (!get().loading) cacheRequests(requests).catch(() => {});
   };
 
-  // Save one changed request: on the phone first, then in the cloud.
-  // Answers true when Supabase has it, false when it waits on the phone.
-  const persist = async (changed: ServiceRequest) => {
-    try {
-      await saveChange(changed);
+  // After a sync: a skipped change means another phone was newer, so read the latest copy.
+  const afterSync = (skipped: number) => {
+    if (skipped === 0) {
       set({ syncError: null });
-      return true;
+      return;
+    }
+    get()
+      .refresh()
+      .then(() => set({ syncError: CONFLICT_MESSAGE }));
+  };
+
+  // Save one request: on the phone first, then in the cloud.
+  // before = the request before the change (null for a new one), so only the changed columns are sent.
+  // Answers true when Supabase has it, false when it waits on the phone or was skipped.
+  const persist = async (before: ServiceRequest | null, changed: ServiceRequest) => {
+    try {
+      const skipped = await saveChange(before, changed);
+      afterSync(skipped);
+      return skipped === 0;
     } catch (err: any) {
       console.warn('Saved offline, will retry:', err?.message);
       set({ syncError: OFFLINE_MESSAGE });
@@ -54,8 +69,9 @@ export const useRequestsStore = create<RequestsState>()((set, get) => {
   };
 
   const replace = (changed: ServiceRequest) => {
+    const before = get().requests.find((r) => r.id === changed.id) ?? null;
     setRequests(get().requests.map((r) => (r.id === changed.id ? changed : r)));
-    return persist(changed);
+    return persist(before, changed);
   };
 
   // change some fields of one request without touching the others
@@ -73,19 +89,23 @@ export const useRequestsStore = create<RequestsState>()((set, get) => {
     // Called once by the root layout. Returns the cleanup that stops listening to NetInfo.
     startSync: () => {
       get().refresh();
-      return syncWhenOnline(() => set({ syncError: null }));
+      return syncWhenOnline(afterSync);
     },
 
-    // 1. show the copy saved on the phone at once, 2. send what waits, 3. read the cloud copy.
+    // Called by the root layout while someone is signed in. Returns the cleanup that removes the channel.
+    listen: (userId) =>
+      listenToRequests((row) => setRequests(mergeIncoming(get().requests, fromRow(row, userId)))),
+
+    // 1. show the copy saved on the phone at once, 2. send what waits (SQLite), 3. read the cloud copy.
     refresh: async () => {
       set({ loading: true });
       try {
         const cached = await loadCachedRequests();
         if (cached) set({ requests: cached });
 
-        await syncPending();
+        const skipped = await syncPending();
         const fresh = await fetchRequests(await currentUserId());
-        set({ requests: fresh, syncError: null });
+        set({ requests: fresh, syncError: skipped > 0 ? CONFLICT_MESSAGE : null });
         await cacheRequests(fresh);
       } catch (err: any) {
         console.warn('Could not load requests from Supabase:', err?.message);
@@ -98,7 +118,7 @@ export const useRequestsStore = create<RequestsState>()((set, get) => {
     addRequest: (input, customerName) => {
       const created = createRequest(input, customerName, new Date().toISOString());
       setRequests([created, ...get().requests]);
-      persist(created);
+      persist(null, created);
       return created.id;
     },
 

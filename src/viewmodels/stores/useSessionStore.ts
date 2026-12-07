@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import { Profile } from '@/models/entities/Profile';
 import { fetchProfile, onAuthChange, signOut as signOutUser } from '@/models/repositories/authRepository';
+import { clearQueue } from '@/models/services/db';
 import { clearUserData } from '@/models/services/localStore';
 import { syncPending } from '@/models/services/sync';
 import { useRequestsStore } from '@/viewmodels/stores/useRequestsStore';
@@ -50,6 +51,7 @@ export const useSessionStore = create<SessionState>()((set) => ({
     }
     try {
       await clearUserData();
+      await clearQueue();
       await signOutUser();
     } catch (err: any) {
       console.warn('Sign out failed:', err?.message);
