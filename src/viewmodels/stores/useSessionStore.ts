@@ -32,6 +32,8 @@ export const useSessionStore = create<SessionState>()((set) => ({
       try {
         const profile = await fetchProfile(userId);
         set({ status: 'signedIn', profile, email });
+        // Load this user's requests now: they could not be read before signing in.
+        useRequestsStore.getState().refresh();
       } catch (err: any) {
         console.warn('Could not load the profile:', err?.message);
         set({ status: 'signedOut', profile: null, email: null });
