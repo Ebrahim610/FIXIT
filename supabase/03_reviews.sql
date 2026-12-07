@@ -36,7 +36,7 @@ create policy "Customer reviews own completed job"
       select 1 from public.requests r
       where r.id = request_id
         and r.customer_id = (select auth.uid())
-        and r.technician_id = reviews.technician_id
+        and r.technician_id = reviews.technician_id::text  -- requests.technician_id is text
         and r.status = 'completed'
     )
   );
