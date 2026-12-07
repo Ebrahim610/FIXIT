@@ -2,7 +2,7 @@
 // Technician Profile and New Request all read. Loaded once, reloaded on pull or retry.
 import { create } from 'zustand';
 import { Technician } from '@/models/entities/Technician';
-import { fetchTechnicians } from '@/models/repositories/technicianRepository';
+import { fetchTechnicians, saveAvailability } from '@/models/repositories/technicianRepository';
 
 type LoadState =
   | { kind: 'idle' }
@@ -16,6 +16,7 @@ type TechniciansState = {
   offlineNotice: string | null; // shown when the list comes from the phone's saved copy
   load: () => Promise<void>;
   loadOnce: () => void;
+  setAvailability: (technicianId: string, available: boolean) => Promise<boolean>;
 };
 
 export const useTechniciansStore = create<TechniciansState>()((set, get) => ({
@@ -42,5 +43,20 @@ export const useTechniciansStore = create<TechniciansState>()((set, get) => ({
   loadOnce: () => {
     const { state, technicians } = get();
     if (state.kind === 'idle' || (state.kind === 'error' && technicians.length === 0)) get().load();
+  },
+
+  // Show the change at once; put it back if Supabase refuses it. Answers true when it was saved.
+  setAvailability: async (technicianId, available) => {
+    const change = (value: boolean) =>
+      set({ technicians: get().technicians.map((t) => (t.id === technicianId ? { ...t, available: value } : t)) });
+    change(available);
+    try {
+      await saveAvailability(technicianId, available);
+      return true;
+    } catch (err: any) {
+      console.warn('Could not save availability:', err?.message);
+      change(!available);
+      return false;
+    }
   },
 }));

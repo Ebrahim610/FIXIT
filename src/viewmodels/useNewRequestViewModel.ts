@@ -4,6 +4,7 @@ import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import { useSession } from '@/context/session';
+import { searchTechnicians } from '@/models/rules/technicianSearch';
 import { FormErrors, hasErrors, MAX_PHOTOS, NewRequestForm, validateNewRequest } from '@/models/rules/validators';
 import { clearDraft, loadDraft, saveDraft } from '@/models/services/localStore';
 import { uploadPhoto } from '@/models/repositories/requestsRepository';
@@ -31,6 +32,12 @@ export function useNewRequestViewModel(technicianId: string | null, presetServic
 
   // camera permission, the same hook pattern as Lab 07
   const [permission, requestPermission] = ImagePicker.useCameraPermissions();
+
+  // the technician list is needed to choose one when the customer did not pick a technician
+  const loadTechnicians = useTechniciansStore((s) => s.loadOnce);
+  useEffect(() => {
+    loadTechnicians();
+  }, [loadTechnicians]);
 
   // Restore an unsent form when the screen opens (only for the same technician).
   useEffect(() => {
@@ -108,6 +115,21 @@ export function useNewRequestViewModel(technicianId: string | null, presetServic
     setErrors(newErrors);
     if (hasErrors(newErrors)) return null;
 
+    // Every request goes to a real technician: the one the customer chose, or else the
+    // nearest / best rated available technician who offers this service.
+    const technicians = useTechniciansStore.getState().technicians;
+    const technician = technicianId
+      ? technicians.find((t) => t.id === technicianId)
+      : searchTechnicians(technicians, { search: '', category: form.service, onlyAvailable: true, topRated: false })[0];
+    if (!technician) {
+      setSubmitError(
+        technicianId
+          ? 'Could not load this technician. Check your internet and try again.'
+          : 'No technician is available for this service right now. Please try again later.'
+      );
+      return null;
+    }
+
     setSubmitting(true);
     setSubmitError(null);
     try {
@@ -116,7 +138,6 @@ export function useNewRequestViewModel(technicianId: string | null, presetServic
       for (let i = 0; i < photos.length; i++) {
         photoUrls.push(await uploadPhoto(id, i, photos[i].base64));
       }
-      const technician = useTechniciansStore.getState().technicians.find((t) => t.id === technicianId);
 
       addRequest(
         {
@@ -128,8 +149,8 @@ export function useNewRequestViewModel(technicianId: string | null, presetServic
           location: null,
           date: form.date,
           time: form.time,
-          technicianId,
-          technicianName: technician ? technician.name : null,
+          technicianId: technician.id,
+          technicianName: technician.name,
         },
         name
       );

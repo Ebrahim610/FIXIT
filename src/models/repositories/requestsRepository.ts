@@ -9,7 +9,8 @@ export const PHOTO_BUCKET = 'request-photos';
 // One row of the Supabase table public.requests (snake_case, like Postgres).
 export type RequestRow = {
   id: string;
-  mine: boolean;
+  customer_id?: string; // set by Supabase to the signed-in user when the row is created
+  mine: boolean; // old column, no longer trusted: "mine" is worked out from customer_id
   service: string;
   description: string;
   photo_urls: string[];
@@ -57,11 +58,12 @@ export function toRow(r: ServiceRequest): RequestRow {
   };
 }
 
-export function fromRow(row: RequestRow): ServiceRequest {
+// userId = who is signed in on this phone. A request is "mine" when that user created it.
+export function fromRow(row: RequestRow, userId: string | null = null): ServiceRequest {
   const photoUrls = row.photo_urls ?? [];
   return {
     id: row.id,
-    mine: row.mine,
+    mine: userId !== null && row.customer_id !== undefined ? row.customer_id === userId : row.mine,
     service: row.service,
     description: row.description,
     photos: photoUrls.length,
@@ -91,11 +93,12 @@ function client() {
   return supabase;
 }
 
-// Read every request, newest change first.
-export async function fetchRequests(): Promise<ServiceRequest[]> {
+// Read this user's requests, newest change first.
+// userId = who is signed in. Row Level Security returns only rows this user created or is the technician of.
+export async function fetchRequests(userId: string | null = null): Promise<ServiceRequest[]> {
   const { data, error } = await client().from('requests').select('*').order('updated_at', { ascending: false });
   if (error) throw error;
-  return (data as RequestRow[]).map(fromRow);
+  return (data as RequestRow[]).map((row) => fromRow(row, userId));
 }
 
 // upsert on id (Lab 06 Part 6): sending the same request twice updates one row, it never makes a copy.

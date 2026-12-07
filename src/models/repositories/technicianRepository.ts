@@ -60,3 +60,10 @@ export async function fetchTechnicians(): Promise<{ technicians: Technician[]; f
     throw err;
   }
 }
+
+// A technician turns "Available for work" on or off. RLS lets them change only their own row.
+export async function saveAvailability(technicianId: string, available: boolean) {
+  if (!supabase) throw new Error('not configured');
+  const { error } = await supabase.from('technicians').update({ available }).eq('id', technicianId);
+  if (error) throw error;
+}
