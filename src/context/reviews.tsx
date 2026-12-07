@@ -1,5 +1,6 @@
 import { createContext, ReactNode, useContext, useState } from 'react';
-import { Review, REVIEWS } from '@/data/reviews';
+import { Review } from '@/models/entities/Review';
+import { REVIEWS } from '@/models/sampleData/reviews';
 
 type ReviewsValue = {
   reviews: Review[];

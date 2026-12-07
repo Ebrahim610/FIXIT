@@ -1,6 +1,7 @@
 // UNIT TEST 2: the request rules the ViewModels use (approve / decline an estimate, tabs, new requests).
-import { INITIAL_REQUESTS, ServiceRequest } from '../src/data/requests';
-import { applyEstimateDecision, canCancel, createRequest, filterByTab } from '../src/lib/requestRules';
+import { ServiceRequest } from '../src/models/entities/ServiceRequest';
+import { INITIAL_REQUESTS } from '../src/models/sampleData/requests';
+import { applyEstimateDecision, canCancel, createRequest, filterByTab } from '../src/models/rules/requestRules';
 
 const NOW = '2026-12-01T10:00:00.000Z';
 

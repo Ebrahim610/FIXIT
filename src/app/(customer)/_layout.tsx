@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { colors } from '@/theme/tokens';
+import { colors } from '@/views/theme/tokens';
 
 // Bottom tabs for the customer: Home and My requests.
 export default function CustomerTabs() {

@@ -1,1 +1,1 @@
-export { default } from '@/features/technicians/screens/TechnicianProfileScreen';
+export { default } from '@/views/screens/TechnicianProfileScreen';

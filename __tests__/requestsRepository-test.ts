@@ -1,12 +1,12 @@
 // UNIT TEST 3: the Supabase repository, with a fake Supabase client (jest.mock, as in Lab 07).
 // No internet is used: the test checks what the app sends and how it handles the answer.
-import { INITIAL_REQUESTS } from '../src/data/requests';
-import { fetchRequests, fromRow, saveRequests, toRow } from '../src/services/requestsRepository';
+import { INITIAL_REQUESTS } from '../src/models/sampleData/requests';
+import { fetchRequests, fromRow, saveRequests, toRow } from '../src/models/repositories/requestsRepository';
 
 const mockUpsert = jest.fn();
 const mockOrder = jest.fn();
 
-jest.mock('../src/services/supabase', () => ({
+jest.mock('../src/models/services/supabase', () => ({
   isSupabaseConfigured: true,
   supabase: {
     from: () => ({
