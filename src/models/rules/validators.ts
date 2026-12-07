@@ -75,3 +75,14 @@ export function validatePositiveNumber(value: string, fieldName: string) {
   if (!Number.isFinite(n) || n <= 0) return `${fieldName} must be a number greater than 0.`;
   return undefined;
 }
+
+export const MAX_ESTIMATE_HOURS = 24;
+
+// Send an estimate form (Job Details): a price and the hours of one visit.
+export function validateEstimate(price: string, hours: string): FormErrors {
+  const hoursError = validatePositiveNumber(hours, 'Hours');
+  return {
+    price: validatePositiveNumber(price, 'Price'),
+    hours: hoursError ?? (Number(hours) > MAX_ESTIMATE_HOURS ? `One visit can be at most ${MAX_ESTIMATE_HOURS} hours.` : undefined),
+  };
+}
