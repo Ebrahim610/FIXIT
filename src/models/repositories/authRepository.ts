@@ -74,16 +74,16 @@ export async function fetchProfile(userId: string): Promise<Profile> {
   }
 }
 
-// Calls back with the user id whenever someone signs in or out (and once at start).
+// Calls back with the user id and email whenever someone signs in or out (and once at start).
 // Returns the function that stops listening.
-export function onAuthChange(callback: (userId: string | null) => void): () => void {
+export function onAuthChange(callback: (userId: string | null, email: string | null) => void): () => void {
   if (!supabase) {
-    callback(null);
+    callback(null, null);
     return () => {};
   }
   const { data } = supabase.auth.onAuthStateChange((_event, session) => {
     // setTimeout: Supabase asks not to call other Supabase functions inside this callback
-    setTimeout(() => callback(session?.user.id ?? null), 0);
+    setTimeout(() => callback(session?.user.id ?? null, session?.user.email ?? null), 0);
   });
   return () => data.subscription.unsubscribe();
 }

@@ -7,6 +7,7 @@ import { fetchProfile, onAuthChange, signOut as signOutUser } from '@/models/rep
 type SessionState = {
   status: 'loading' | 'signedOut' | 'signedIn';
   profile: Profile | null;
+  email: string | null;
   available: boolean; // technician availability switch (saved to Supabase in task E6)
   start: () => () => void;
   signOut: () => Promise<void>;
@@ -16,20 +17,21 @@ type SessionState = {
 export const useSessionStore = create<SessionState>()((set) => ({
   status: 'loading',
   profile: null,
+  email: null,
   available: true,
 
   start: () =>
-    onAuthChange(async (userId) => {
+    onAuthChange(async (userId, email) => {
       if (!userId) {
-        set({ status: 'signedOut', profile: null });
+        set({ status: 'signedOut', profile: null, email: null });
         return;
       }
       try {
         const profile = await fetchProfile(userId);
-        set({ status: 'signedIn', profile });
+        set({ status: 'signedIn', profile, email });
       } catch (err: any) {
         console.warn('Could not load the profile:', err?.message);
-        set({ status: 'signedOut', profile: null });
+        set({ status: 'signedOut', profile: null, email: null });
       }
     }),
 
@@ -39,7 +41,7 @@ export const useSessionStore = create<SessionState>()((set) => ({
     } catch (err: any) {
       console.warn('Sign out failed:', err?.message);
     }
-    set({ status: 'signedOut', profile: null });
+    set({ status: 'signedOut', profile: null, email: null });
   },
 
   setAvailable: (value) => set({ available: value }),
