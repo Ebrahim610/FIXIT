@@ -72,3 +72,10 @@ export async function saveDraft(draft: RequestDraft) {
 export async function clearDraft() {
   await AsyncStorage.removeItem(KEYS.draft);
 }
+
+// ----- log out: forget everything that belonged to the signed-in user -----
+export async function clearUserData() {
+  const keys = await AsyncStorage.getAllKeys();
+  const reviewKeys = keys.filter((key) => key.startsWith(KEYS.reviews));
+  await AsyncStorage.multiRemove([KEYS.cache, KEYS.pending, KEYS.draft, ...reviewKeys]);
+}
