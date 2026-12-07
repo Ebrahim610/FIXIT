@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import { RequestStatus, ServiceRequest } from '@/models/entities/ServiceRequest';
 import { fetchRequests } from '@/models/repositories/requestsRepository';
+import { canMoveTo } from '@/models/rules/jobStatus';
 import { applyEstimateDecision, createRequest, NewRequestInput } from '@/models/rules/requestRules';
 import { INITIAL_REQUESTS } from '@/models/sampleData/requests';
 import { cacheRequests, loadCachedRequests } from '@/models/services/localStore';
@@ -25,9 +26,10 @@ type RequestsState = {
   decideEstimate: (id: string, approve: boolean) => void;
   reportDispute: (id: string, reason?: string, details?: string) => void;
   markReviewed: (id: string) => void;
-  sendEstimate: (id: string, price: number, hours: number) => void;
-  rejectRequest: (id: string, reason: string) => void;
-  setStatus: (id: string, status: RequestStatus) => void;
+  // these three answer true when the change reached Supabase, false when it waits on the phone
+  sendEstimate: (id: string, price: number, hours: number) => Promise<boolean>;
+  rejectRequest: (id: string, reason: string) => Promise<boolean>;
+  setStatus: (id: string, status: RequestStatus) => Promise<boolean>;
 };
 
 export const useRequestsStore = create<RequestsState>()((set, get) => {
@@ -38,26 +40,29 @@ export const useRequestsStore = create<RequestsState>()((set, get) => {
   };
 
   // Save one changed request: on the phone first, then in the cloud.
+  // Answers true when Supabase has it, false when it waits on the phone.
   const persist = async (changed: ServiceRequest) => {
     try {
       await saveChange(changed);
       set({ syncError: null });
+      return true;
     } catch (err: any) {
       console.warn('Saved offline, will retry:', err?.message);
       set({ syncError: OFFLINE_MESSAGE });
+      return false;
     }
   };
 
   const replace = (changed: ServiceRequest) => {
     setRequests(get().requests.map((r) => (r.id === changed.id ? changed : r)));
-    persist(changed);
+    return persist(changed);
   };
 
   // change some fields of one request without touching the others
   const update = (id: string, changes: Partial<ServiceRequest>) => {
     const current = get().requests.find((r) => r.id === id);
-    if (!current) return;
-    replace({ ...current, ...changes, updatedAt: new Date().toISOString() });
+    if (!current) return Promise.resolve(false);
+    return replace({ ...current, ...changes, updatedAt: new Date().toISOString() });
   };
 
   return {
@@ -114,6 +119,13 @@ export const useRequestsStore = create<RequestsState>()((set, get) => {
 
     rejectRequest: (id, reason) => update(id, { status: 'cancelled', rejectedReason: reason }),
 
-    setStatus: (id, status) => update(id, { status }),
+    // the job rules decide: a step that is not the next one is refused
+    setStatus: (id, status) => {
+      const current = get().requests.find((r) => r.id === id);
+      if (current && !canMoveTo(current, status)) {
+        return Promise.reject(new Error('This step is not allowed yet. A job moves one step at a time.'));
+      }
+      return update(id, { status });
+    },
   };
 });

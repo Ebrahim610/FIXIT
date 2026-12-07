@@ -1,6 +1,7 @@
 // MODEL (data source): what the phone keeps in AsyncStorage (Lab 06 Part 2).
 // AsyncStorage keeps text, so objects go in with JSON.stringify and come out with JSON.parse.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Review } from '@/models/entities/Review';
 import { ServiceRequest } from '@/models/entities/ServiceRequest';
 import { NewRequestForm } from '@/models/rules/validators';
 
@@ -8,6 +9,7 @@ const KEYS = {
   cache: 'fixit.cache.requests', // the last list read from the cloud
   pending: 'fixit.pendingWrites', // changes made offline, waiting to be sent
   draft: 'fixit.drafts', // a New Request form that was not sent yet
+  reviews: 'fixit.cache.reviews.', // + technician id: the last reviews read for that technician
 };
 
 async function readJson<T>(key: string): Promise<T | null> {
@@ -28,6 +30,15 @@ export function loadCachedRequests() {
 
 export async function cacheRequests(requests: ServiceRequest[]) {
   await AsyncStorage.setItem(KEYS.cache, JSON.stringify(requests));
+}
+
+// ----- reviews cache: one key per technician -----
+export function loadCachedReviews(technicianId: string) {
+  return readJson<Review[]>(KEYS.reviews + technicianId);
+}
+
+export async function cacheReviews(technicianId: string, reviews: Review[]) {
+  await AsyncStorage.setItem(KEYS.reviews + technicianId, JSON.stringify(reviews));
 }
 
 // ----- offline queue: one entry per request id, the newest change wins -----
