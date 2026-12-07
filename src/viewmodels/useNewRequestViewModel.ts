@@ -4,11 +4,11 @@ import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import { useSession } from '@/context/session';
-import { TECHNICIANS } from '@/models/sampleData/technicians';
 import { FormErrors, hasErrors, MAX_PHOTOS, NewRequestForm, validateNewRequest } from '@/models/rules/validators';
 import { clearDraft, loadDraft, saveDraft } from '@/models/services/localStore';
 import { uploadPhoto } from '@/models/repositories/requestsRepository';
 import { useRequestsStore } from '@/viewmodels/stores/useRequestsStore';
+import { useTechniciansStore } from '@/viewmodels/stores/useTechniciansStore';
 
 export type PickedPhoto = { uri: string; base64: string };
 
@@ -116,7 +116,7 @@ export function useNewRequestViewModel(technicianId: string | null, presetServic
       for (let i = 0; i < photos.length; i++) {
         photoUrls.push(await uploadPhoto(id, i, photos[i].base64));
       }
-      const technician = TECHNICIANS.find((t) => t.id === technicianId);
+      const technician = useTechniciansStore.getState().technicians.find((t) => t.id === technicianId);
 
       addRequest(
         {

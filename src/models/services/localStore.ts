@@ -3,6 +3,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Review } from '@/models/entities/Review';
 import { ServiceRequest } from '@/models/entities/ServiceRequest';
+import { Technician } from '@/models/entities/Technician';
 import { NewRequestForm } from '@/models/rules/validators';
 
 const KEYS = {
@@ -10,6 +11,7 @@ const KEYS = {
   pending: 'fixit.pendingWrites', // changes made offline, waiting to be sent
   draft: 'fixit.drafts', // a New Request form that was not sent yet
   reviews: 'fixit.cache.reviews.', // + technician id: the last reviews read for that technician
+  technicians: 'fixit.cache.technicians', // the last technician list read from the cloud
 };
 
 async function readJson<T>(key: string): Promise<T | null> {
@@ -30,6 +32,15 @@ export function loadCachedRequests() {
 
 export async function cacheRequests(requests: ServiceRequest[]) {
   await AsyncStorage.setItem(KEYS.cache, JSON.stringify(requests));
+}
+
+// ----- technicians cache (the same for every user, so it stays on log out) -----
+export function loadCachedTechnicians() {
+  return readJson<Technician[]>(KEYS.technicians);
+}
+
+export async function cacheTechnicians(technicians: Technician[]) {
+  await AsyncStorage.setItem(KEYS.technicians, JSON.stringify(technicians));
 }
 
 // ----- reviews cache: one key per technician -----

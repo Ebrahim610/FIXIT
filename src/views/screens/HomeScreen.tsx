@@ -1,28 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import Card from '@/views/components/Card';
 import Screen from '@/views/components/Screen';
 import SectionTitle from '@/views/components/SectionTitle';
 import StatusBadge from '@/views/components/StatusBadge';
-import { useRequestsStore } from '@/viewmodels/stores/useRequestsStore';
-import { useSession } from '@/context/session';
 import { CATEGORIES } from '@/models/entities/Category';
-import { TECHNICIANS } from '@/models/sampleData/technicians';
+import { ErrorBanner } from '@/views/components/StateViews';
 import TechnicianCard from '@/views/components/TechnicianCard';
 import { colors } from '@/views/theme/tokens';
+import AppButton from '@/views/components/AppButton';
+import { useHomeViewModel } from '@/viewmodels/useHomeViewModel';
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { name } = useSession();
-  const requests = useRequestsStore((s) => s.requests);
-  const [search, setSearch] = useState('');
-
-  const activeRequest = requests.find(
-    (r) => r.mine && r.status !== 'completed' && r.status !== 'cancelled'
-  );
-  const availableTechnicians = TECHNICIANS.filter((t) => t.available).slice(0, 3);
+  const vm = useHomeViewModel();
+  const activeRequest = vm.activeRequest;
 
   const goToTechnicians = (query: string, category?: string) => {
     router.push({ pathname: '/technicians', params: { q: query, category: category ?? '' } });
@@ -32,14 +25,14 @@ export default function HomeScreen() {
     <Screen>
       <View className="rounded-3xl bg-brand p-5">
         <Text className="text-sm text-brand-light">Welcome back</Text>
-        <Text className="mb-4 text-2xl font-bold text-white">{name.split(' ')[0]}</Text>
+        <Text className="mb-4 text-2xl font-bold text-white">{vm.firstName}</Text>
 
         <View className="flex-row items-center rounded-2xl bg-white px-3">
           <Ionicons name="search" size={18} color={colors.muted} />
           <TextInput
-            value={search}
-            onChangeText={setSearch}
-            onSubmitEditing={() => goToTechnicians(search)}
+            value={vm.search}
+            onChangeText={vm.setSearch}
+            onSubmitEditing={() => goToTechnicians(vm.search)}
             placeholder="Search a service or technician"
             placeholderTextColor={colors.placeholder}
             returnKeyType="search"
@@ -75,7 +68,15 @@ export default function HomeScreen() {
       </View>
 
       <SectionTitle title="Available now" actionLabel="View all" onAction={() => goToTechnicians('')} />
-      {availableTechnicians.map((technician) => (
+      {vm.offlineNotice ? <ErrorBanner message={vm.offlineNotice} /> : null}
+      {vm.error ? (
+        <>
+          <ErrorBanner message={vm.error} />
+          <AppButton title="Try again" variant="secondary" onPress={vm.reload} />
+        </>
+      ) : null}
+      {vm.loading ? <Text className="text-sm text-ink-muted">Loading technicians…</Text> : null}
+      {vm.availableTechnicians.map((technician) => (
         <TechnicianCard
           key={technician.id}
           technician={technician}
