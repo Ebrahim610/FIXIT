@@ -26,12 +26,16 @@ export default function TechnicianCard({ technician, onPress }: TechnicianCardPr
           <Text className="text-sm text-ink-muted">{technician.services.join(' · ')}</Text>
           <View className="mt-1 flex-row items-center">
             <RatingStars value={technician.rating} size={13} />
-            <Text className="ml-1 text-xs text-ink-muted">{technician.rating} ({technician.reviews})</Text>
+            <Text className="ml-1 text-xs text-ink-muted">{technician.rating.toFixed(1)}</Text>
           </View>
         </View>
         <View className="items-end">
           <Text className="text-sm font-bold text-brand">from {technician.priceFrom} EGP</Text>
-          <Text className="text-xs text-ink-muted">{technician.distanceKm} km</Text>
+          {technician.distanceKm !== null ? (
+            <Text className="text-xs text-ink-muted">{technician.distanceKm.toFixed(1)} km</Text>
+          ) : (
+            <Text className="text-xs text-ink-muted">{technician.area}</Text>
+          )}
           <Text className={`mt-1 text-xs font-semibold ${technician.available ? 'text-green-600' : 'text-ink-faint'}`}>
             {technician.available ? 'Available' : 'Busy'}
           </Text>

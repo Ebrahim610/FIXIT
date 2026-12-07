@@ -2,6 +2,7 @@
 // Screens and ViewModels never write supabase.from(...) themselves.
 import { decode } from 'base64-arraybuffer';
 import { ServiceRequest } from '@/models/entities/ServiceRequest';
+import { photoPath } from '@/models/rules/photoPath';
 import { isSupabaseConfigured, supabase } from '@/models/services/supabase';
 
 export const PHOTO_BUCKET = 'request-photos';
@@ -9,7 +10,8 @@ export const PHOTO_BUCKET = 'request-photos';
 // One row of the Supabase table public.requests (snake_case, like Postgres).
 export type RequestRow = {
   id: string;
-  mine: boolean;
+  customer_id?: string; // set by Supabase to the signed-in user when the row is created
+  mine: boolean; // old column, no longer trusted: "mine" is worked out from customer_id
   service: string;
   description: string;
   photo_urls: string[];
@@ -57,11 +59,12 @@ export function toRow(r: ServiceRequest): RequestRow {
   };
 }
 
-export function fromRow(row: RequestRow): ServiceRequest {
+// userId = who is signed in on this phone. A request is "mine" when that user created it.
+export function fromRow(row: RequestRow, userId: string | null = null): ServiceRequest {
   const photoUrls = row.photo_urls ?? [];
   return {
     id: row.id,
-    mine: row.mine,
+    mine: userId !== null && row.customer_id !== undefined ? row.customer_id === userId : row.mine,
     service: row.service,
     description: row.description,
     photos: photoUrls.length,
@@ -91,11 +94,12 @@ function client() {
   return supabase;
 }
 
-// Read every request, newest change first.
-export async function fetchRequests(): Promise<ServiceRequest[]> {
+// Read this user's requests, newest change first.
+// userId = who is signed in. Row Level Security returns only rows this user created or is the technician of.
+export async function fetchRequests(userId: string | null = null): Promise<ServiceRequest[]> {
   const { data, error } = await client().from('requests').select('*').order('updated_at', { ascending: false });
   if (error) throw error;
-  return (data as RequestRow[]).map(fromRow);
+  return (data as RequestRow[]).map((row) => fromRow(row, userId));
 }
 
 // upsert on id (Lab 06 Part 6): sending the same request twice updates one row, it never makes a copy.
@@ -105,12 +109,24 @@ export async function saveRequests(requests: ServiceRequest[]) {
   if (error) throw error;
 }
 
-// Upload one photo (base64 from the image picker) and return its public URL (Lab 06 section G).
+// Upload one photo (base64 from the image picker) and return where it is saved (Lab 06 section G).
+// The bucket is private (A3), so we keep the path, not a public link.
 export async function uploadPhoto(requestId: string, index: number, base64: string): Promise<string> {
   const path = `${requestId}/${index}.jpg`;
-  const storage = client().storage.from(PHOTO_BUCKET);
-  const { error } = await storage.upload(path, decode(base64), { contentType: 'image/jpeg', upsert: true });
+  const { error } = await client()
+    .storage.from(PHOTO_BUCKET)
+    .upload(path, decode(base64), { contentType: 'image/jpeg', upsert: true });
   if (error) throw error;
-  const { data } = storage.getPublicUrl(path);
-  return data.publicUrl;
+  return path;
+}
+
+export const SIGNED_LINK_SECONDS = 60 * 60; // a photo link works for one hour
+
+// Signed links for saved photos. Storage RLS gives them only to the request's customer and technician.
+export async function signPhotoUrls(stored: string[]): Promise<string[]> {
+  const { data, error } = await client()
+    .storage.from(PHOTO_BUCKET)
+    .createSignedUrls(stored.map(photoPath), SIGNED_LINK_SECONDS);
+  if (error) throw error;
+  return data.flatMap((item) => (!item.error && item.signedUrl ? [item.signedUrl] : []));
 }

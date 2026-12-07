@@ -4,10 +4,10 @@
 // and is sent to Supabase; offline changes wait and are sent when the phone is online again.
 import { create } from 'zustand';
 import { RequestStatus, ServiceRequest } from '@/models/entities/ServiceRequest';
+import { currentUserId } from '@/models/repositories/authRepository';
 import { fetchRequests } from '@/models/repositories/requestsRepository';
 import { canMoveTo } from '@/models/rules/jobStatus';
 import { applyEstimateDecision, createRequest, NewRequestInput } from '@/models/rules/requestRules';
-import { INITIAL_REQUESTS } from '@/models/sampleData/requests';
 import { cacheRequests, loadCachedRequests } from '@/models/services/localStore';
 import { saveChange, syncPending, syncWhenOnline } from '@/models/services/sync';
 
@@ -66,7 +66,7 @@ export const useRequestsStore = create<RequestsState>()((set, get) => {
   };
 
   return {
-    requests: INITIAL_REQUESTS,
+    requests: [], // filled from the phone's copy and Supabase after sign in
     loading: true,
     syncError: null,
 
@@ -84,7 +84,7 @@ export const useRequestsStore = create<RequestsState>()((set, get) => {
         if (cached) set({ requests: cached });
 
         await syncPending();
-        const fresh = await fetchRequests();
+        const fresh = await fetchRequests(await currentUserId());
         set({ requests: fresh, syncError: null });
         await cacheRequests(fresh);
       } catch (err: any) {

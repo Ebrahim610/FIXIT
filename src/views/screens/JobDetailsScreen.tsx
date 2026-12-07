@@ -7,8 +7,8 @@ import Card from '@/views/components/Card';
 import Chip from '@/views/components/Chip';
 import InfoRow from '@/views/components/InfoRow';
 import Input from '@/views/components/Input';
-import MapPlaceholder from '@/views/components/MapPlaceholder';
-import PhotoGrid from '@/views/components/PhotoGrid';
+import LocationMap from '@/views/components/LocationMap';
+import RequestPhotos from '@/views/components/RequestPhotos';
 import Screen from '@/views/components/Screen';
 import SectionTitle from '@/views/components/SectionTitle';
 import { EmptyState, ErrorBanner, SuccessBanner } from '@/views/components/StateViews';
@@ -54,13 +54,13 @@ export default function JobDetailsScreen() {
         <Text className="mt-1 text-sm text-ink-soft">{job.description}</Text>
         {job.photoUrls.length > 0 ? (
           <View className="mt-3">
-            <PhotoGrid uris={job.photoUrls} />
+            <RequestPhotos stored={job.photoUrls} />
           </View>
         ) : null}
       </Card>
 
       <View className="mt-3">
-        <MapPlaceholder label="Customer location" height={100} />
+        <LocationMap point={job.location} title={job.address} />
       </View>
 
       {vm.canSendEstimate ? (

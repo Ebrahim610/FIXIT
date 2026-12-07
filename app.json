@@ -45,6 +45,12 @@
           "microphonePermission": false
         }
       ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "FixIt uses your location to show the nearest technicians and to send your address with a request."
+        }
+      ],
       "expo-image",
       "expo-status-bar",
       "expo-web-browser"
