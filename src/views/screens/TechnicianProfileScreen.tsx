@@ -6,19 +6,19 @@ import Avatar from '@/views/components/Avatar';
 import BackButton from '@/views/components/BackButton';
 import Card from '@/views/components/Card';
 import RatingStars from '@/views/components/RatingStars';
+import ReviewCard from '@/views/components/ReviewCard';
 import Screen from '@/views/components/Screen';
 import SectionTitle from '@/views/components/SectionTitle';
-import { EmptyState } from '@/views/components/StateViews';
-import { useReviews } from '@/context/reviews';
+import { EmptyState, ErrorBanner } from '@/views/components/StateViews';
 import { TECHNICIANS } from '@/models/sampleData/technicians';
 import { colors } from '@/views/theme/tokens';
+import { useReviewsViewModel } from '@/viewmodels/useReviewsViewModel';
 
 export default function TechnicianProfileScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { reviewsFor } = useReviews();
-
   const technician = TECHNICIANS.find((t) => t.id === id);
+  const reviewsVm = useReviewsViewModel(technician?.id);
   if (!technician) {
     return (
       <Screen>
@@ -27,8 +27,6 @@ export default function TechnicianProfileScreen() {
       </Screen>
     );
   }
-
-  const reviews = reviewsFor(technician.id);
 
   return (
     <Screen>
@@ -76,24 +74,15 @@ export default function TechnicianProfileScreen() {
         ))}
       </View>
 
-      <SectionTitle title={`Reviews (${reviews.length})`} />
-      {reviews.length === 0 ? (
+      <SectionTitle title={`Reviews (${reviewsVm.reviews.length})`} />
+      {reviewsVm.state.kind === 'error' ? <ErrorBanner message={reviewsVm.state.message} /> : null}
+      {reviewsVm.state.kind === 'loading' && reviewsVm.reviews.length === 0 ? (
+        <Text className="text-sm text-ink-muted">Loading reviews…</Text>
+      ) : reviewsVm.reviews.length === 0 ? (
         <Text className="text-sm text-ink-muted">No reviews yet.</Text>
       ) : (
-        reviews.map((review) => (
-          <Card key={review.id} className="mb-3">
-            <View className="flex-row items-center justify-between">
-              <Text className="font-semibold text-ink">{review.author}</Text>
-              <RatingStars value={review.rating} size={13} />
-            </View>
-            <Text className="mt-1 text-sm text-ink-soft">{review.comment}</Text>
-            {review.reply ? (
-              <View className="mt-2 rounded-lg bg-sand p-2">
-                <Text className="text-xs font-semibold text-ink-soft">Reply from {technician.name.split(' ')[0]}</Text>
-                <Text className="text-sm text-ink-soft">{review.reply}</Text>
-              </View>
-            ) : null}
-          </Card>
+        reviewsVm.reviews.map((review) => (
+          <ReviewCard key={review.id} review={review} replyLabel={`Reply from ${technician.name.split(' ')[0]}`} />
         ))
       )}
 

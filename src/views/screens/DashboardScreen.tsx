@@ -1,39 +1,30 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Switch, Text, TextInput, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 import AppButton from '@/views/components/AppButton';
 import Card from '@/views/components/Card';
-import RatingStars from '@/views/components/RatingStars';
+import Input from '@/views/components/Input';
+import ReviewCard from '@/views/components/ReviewCard';
 import Screen from '@/views/components/Screen';
 import SectionTitle from '@/views/components/SectionTitle';
+import { ErrorBanner } from '@/views/components/StateViews';
 import StatusBadge from '@/views/components/StatusBadge';
 import { useRequestsStore } from '@/viewmodels/stores/useRequestsStore';
-import { useReviews } from '@/context/reviews';
 import { useSession } from '@/context/session';
 import { DEMO_TECHNICIAN_ID, TECHNICIANS } from '@/models/sampleData/technicians';
 import { colors } from '@/views/theme/tokens';
+import { useReviewsViewModel } from '@/viewmodels/useReviewsViewModel';
 
 export default function DashboardScreen() {
   const router = useRouter();
   const { name, available, setAvailable, signOut } = useSession();
   const requests = useRequestsStore((s) => s.requests);
-  const { reviewsFor, replyToReview } = useReviews();
-  const [replyingTo, setReplyingTo] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState('');
+  const reviewsVm = useReviewsViewModel(DEMO_TECHNICIAN_ID);
 
   const me = TECHNICIANS.find((t) => t.id === DEMO_TECHNICIAN_ID);
   const jobs = requests.filter((r) => r.technicianId === DEMO_TECHNICIAN_ID && !r.mine);
   const newRequests = jobs.filter((r) => r.status === 'pending');
   const activeJobs = jobs.filter((r) => ['accepted', 'on_the_way', 'in_progress'].includes(r.status));
   const completedCount = jobs.filter((r) => r.status === 'completed').length;
-  const reviews = reviewsFor(DEMO_TECHNICIAN_ID);
-
-  const sendReply = (reviewId: string) => {
-    if (!replyText.trim()) return;
-    replyToReview(reviewId, replyText.trim());
-    setReplyingTo(null);
-    setReplyText('');
-  };
 
   const handleLogout = () => {
     signOut();
@@ -100,30 +91,36 @@ export default function DashboardScreen() {
       ))}
 
       <SectionTitle title="Customer reviews" />
-      {reviews.map((review) => (
-        <Card key={review.id} className="mb-3">
-          <View className="flex-row items-center justify-between">
-            <Text className="font-semibold text-ink">{review.author}</Text>
-            <RatingStars value={review.rating} size={13} />
-          </View>
-          <Text className="mt-1 text-sm text-ink-soft">{review.comment}</Text>
-          {review.reply ? (
-            <Text className="mt-2 rounded-lg bg-sand p-2 text-sm text-ink-soft">Your reply: {review.reply}</Text>
-          ) : replyingTo === review.id ? (
+      {reviewsVm.state.kind === 'error' ? <ErrorBanner message={reviewsVm.state.message} /> : null}
+      {reviewsVm.reviews.length === 0 && reviewsVm.state.kind !== 'loading' ? (
+        <Text className="text-sm text-ink-muted">No reviews yet.</Text>
+      ) : null}
+      {reviewsVm.reviews.map((review) => (
+        <ReviewCard key={review.id} review={review} replyLabel="Your reply">
+          {review.reply ? null : reviewsVm.replyingTo === review.id ? (
             <View className="mt-2">
-              <TextInput
-                value={replyText}
-                onChangeText={setReplyText}
-                placeholder="Write a reply"
-                placeholderTextColor={colors.placeholder}
-                className="rounded-2xl border border-sand-dark px-3 py-2 text-ink"
+              <Input
+                label="Your reply"
+                value={reviewsVm.replyText}
+                onChangeText={reviewsVm.setReplyText}
+                placeholder="Thank the customer or answer them"
+                multiline
+                error={reviewsVm.replyError}
               />
-              <AppButton title="Send reply" onPress={() => sendReply(review.id)} className="mt-2" />
+              <View className="flex-row">
+                <AppButton title="Cancel" variant="ghost" onPress={reviewsVm.cancelReply} className="mr-2 flex-1" />
+                <AppButton
+                  title={reviewsVm.sendingReply ? 'Sending…' : 'Send reply'}
+                  onPress={reviewsVm.sendReply}
+                  disabled={reviewsVm.sendingReply}
+                  className="flex-1"
+                />
+              </View>
             </View>
           ) : (
-            <AppButton title="Reply" variant="ghost" onPress={() => setReplyingTo(review.id)} className="self-start" />
+            <AppButton title="Reply" variant="ghost" onPress={() => reviewsVm.startReply(review.id)} className="self-start" />
           )}
-        </Card>
+        </ReviewCard>
       ))}
     </Screen>
   );

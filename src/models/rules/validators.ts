@@ -76,6 +76,29 @@ export function validatePositiveNumber(value: string, fieldName: string) {
   return undefined;
 }
 
+export const MAX_REVIEW_LENGTH = 500;
+
+// Review form: a star rating is required. A low rating needs a comment, so the technician
+// knows what went wrong.
+export function validateReview(rating: number, comment: string): FormErrors {
+  const text = comment.trim();
+  let commentError: string | undefined;
+  if (text.length > MAX_REVIEW_LENGTH) commentError = `Please keep it under ${MAX_REVIEW_LENGTH} characters.`;
+  else if (rating > 0 && rating <= 2 && text.length < 10) commentError = 'Please tell the technician what went wrong (at least 10 characters).';
+  return {
+    rating: rating >= 1 && rating <= 5 ? undefined : 'Please choose a star rating.',
+    comment: commentError,
+  };
+}
+
+// Technician's reply to a review.
+export function validateReply(reply: string) {
+  const required = validateRequired(reply, 'Reply');
+  if (required) return required;
+  if (reply.trim().length > MAX_REVIEW_LENGTH) return `Please keep it under ${MAX_REVIEW_LENGTH} characters.`;
+  return undefined;
+}
+
 export const MAX_ESTIMATE_HOURS = 24;
 
 // Send an estimate form (Job Details): a price and the hours of one visit.
