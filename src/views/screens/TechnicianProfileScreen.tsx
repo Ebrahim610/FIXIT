@@ -10,20 +10,30 @@ import ReviewCard from '@/views/components/ReviewCard';
 import Screen from '@/views/components/Screen';
 import SectionTitle from '@/views/components/SectionTitle';
 import { EmptyState, ErrorBanner } from '@/views/components/StateViews';
-import { TECHNICIANS } from '@/models/sampleData/technicians';
 import { colors } from '@/views/theme/tokens';
-import { useReviewsViewModel } from '@/viewmodels/useReviewsViewModel';
+import { useTechnicianProfileViewModel } from '@/viewmodels/useTechnicianProfileViewModel';
 
 export default function TechnicianProfileScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const technician = TECHNICIANS.find((t) => t.id === id);
-  const reviewsVm = useReviewsViewModel(technician?.id);
+  const vm = useTechnicianProfileViewModel(id);
+  const technician = vm.technician;
+  const reviewsVm = vm.reviews;
+
   if (!technician) {
     return (
       <Screen>
         <BackButton />
-        <EmptyState title="Technician not found" icon="alert-circle-outline" />
+        {vm.loading ? (
+          <Text className="text-sm text-ink-muted">Loading technician…</Text>
+        ) : vm.error ? (
+          <>
+            <ErrorBanner message={vm.error} />
+            <AppButton title="Try again" variant="secondary" onPress={vm.reload} />
+          </>
+        ) : (
+          <EmptyState title="Technician not found" icon="alert-circle-outline" />
+        )}
       </Screen>
     );
   }
@@ -43,7 +53,7 @@ export default function TechnicianProfileScreen() {
         <Text className="text-sm text-ink-muted">{technician.services.join(' · ')} · {technician.area}</Text>
         <View className="mt-2 flex-row items-center">
           <RatingStars value={technician.rating} size={16} />
-          <Text className="ml-2 text-sm text-ink-soft">{technician.rating} ({technician.reviews} reviews)</Text>
+          <Text className="ml-2 text-sm text-ink-soft">{technician.rating} ({reviewsVm.reviews.length} reviews)</Text>
         </View>
       </View>
 
