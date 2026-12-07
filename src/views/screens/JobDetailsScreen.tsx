@@ -7,7 +7,7 @@ import Card from '@/views/components/Card';
 import Chip from '@/views/components/Chip';
 import InfoRow from '@/views/components/InfoRow';
 import Input from '@/views/components/Input';
-import MapPlaceholder from '@/views/components/MapPlaceholder';
+import LocationMap from '@/views/components/LocationMap';
 import PhotoGrid from '@/views/components/PhotoGrid';
 import Screen from '@/views/components/Screen';
 import SectionTitle from '@/views/components/SectionTitle';
@@ -60,7 +60,7 @@ export default function JobDetailsScreen() {
       </Card>
 
       <View className="mt-3">
-        <MapPlaceholder label="Customer location" height={100} />
+        <LocationMap point={job.location} title={job.address} />
       </View>
 
       {vm.canSendEstimate ? (

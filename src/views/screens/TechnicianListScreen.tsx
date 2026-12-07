@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Text, TextInput, View } from 'react-native';
 import BackButton from '@/views/components/BackButton';
 import Chip from '@/views/components/Chip';
-import MapPlaceholder from '@/views/components/MapPlaceholder';
+import TechnicianMap from '@/views/components/TechnicianMap';
 import Screen from '@/views/components/Screen';
 import Segmented from '@/views/components/Segmented';
 import { EmptyState, ErrorBanner } from '@/views/components/StateViews';
@@ -49,7 +49,13 @@ export default function TechnicianListScreen() {
 
       <Text className="my-3 text-sm text-ink-muted">{vm.results.length} technicians found · {vm.sortLabel}</Text>
 
-      {vm.view === 'Map' ? <MapPlaceholder label="Map view (Google Maps comes in Phase 2)" height={180} /> : null}
+      {vm.view === 'Map' ? (
+        <TechnicianMap
+          technicians={vm.results}
+          myLocation={vm.myLocation}
+          onSelect={(id) => router.push(`/technicians/${id}`)}
+        />
+      ) : null}
 
       {vm.locationNotice ? <Text className="mb-2 text-xs text-ink-muted">{vm.locationNotice}</Text> : null}
       {vm.offlineNotice ? <ErrorBanner message={vm.offlineNotice} /> : null}

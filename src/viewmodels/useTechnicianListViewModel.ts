@@ -12,7 +12,8 @@ export function useTechnicianListViewModel(initialSearch = '', initialCategory =
   const loadOnce = useTechniciansStore((s) => s.loadOnce);
   const locateOnce = useTechniciansStore((s) => s.locateOnce);
   const locationNotice = useTechniciansStore((s) => s.locationNotice);
-  const located = useTechniciansStore((s) => s.myLocation !== null);
+  const myLocation = useTechniciansStore((s) => s.myLocation);
+  const located = myLocation !== null;
   const reload = useTechniciansStore((s) => s.load);
 
   const [search, setSearch] = useState(initialSearch);
@@ -44,6 +45,7 @@ export function useTechnicianListViewModel(initialSearch = '', initialCategory =
     error: state.kind === 'error' ? state.message : null,
     offlineNotice,
     locationNotice,
+    myLocation,
     sortLabel: located ? 'Nearest first' : 'Best rated first',
     reload,
   };
