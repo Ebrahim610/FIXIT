@@ -1,0 +1,46 @@
+// SHARED VIEWMODEL (Zustand, Lab 04): who is signed in, for every screen.
+// The root layout calls start() once; Supabase then tells us about every sign in and sign out.
+import { create } from 'zustand';
+import { Profile } from '@/models/entities/Profile';
+import { fetchProfile, onAuthChange, signOut as signOutUser } from '@/models/repositories/authRepository';
+
+type SessionState = {
+  status: 'loading' | 'signedOut' | 'signedIn';
+  profile: Profile | null;
+  available: boolean; // technician availability switch (saved to Supabase in task E6)
+  start: () => () => void;
+  signOut: () => Promise<void>;
+  setAvailable: (value: boolean) => void;
+};
+
+export const useSessionStore = create<SessionState>()((set) => ({
+  status: 'loading',
+  profile: null,
+  available: true,
+
+  start: () =>
+    onAuthChange(async (userId) => {
+      if (!userId) {
+        set({ status: 'signedOut', profile: null });
+        return;
+      }
+      try {
+        const profile = await fetchProfile(userId);
+        set({ status: 'signedIn', profile });
+      } catch (err: any) {
+        console.warn('Could not load the profile:', err?.message);
+        set({ status: 'signedOut', profile: null });
+      }
+    }),
+
+  signOut: async () => {
+    try {
+      await signOutUser();
+    } catch (err: any) {
+      console.warn('Sign out failed:', err?.message);
+    }
+    set({ status: 'signedOut', profile: null });
+  },
+
+  setAvailable: (value) => set({ available: value }),
+}));

@@ -1,43 +1,22 @@
-import { createContext, ReactNode, useContext, useState } from 'react';
+// TEMPORARY bridge: older screens still call useSession(). It now reads the real
+// signed-in user from useSessionStore (Zustand + Supabase). New code should use
+// useSessionStore directly; delete this file once no screen imports it.
+import { useSessionStore } from '@/viewmodels/stores/useSessionStore';
 
-export type Role = 'customer' | 'technician';
-
-type SessionValue = {
-  name: string;
-  role: Role;
-  available: boolean; // technician availability switch
-  signIn: (name: string, role: Role) => void;
-  signOut: () => void;
-  setAvailable: (value: boolean) => void;
-};
-
-const SessionContext = createContext<SessionValue | null>(null);
-
-// There is no backend yet, so "signing in" just remembers a name and a role.
-export function SessionProvider({ children }: { children: ReactNode }) {
-  const [name, setName] = useState('Abdelrahman');
-  const [role, setRole] = useState<Role>('customer');
-  const [available, setAvailable] = useState(true);
-
-  const signIn = (newName: string, newRole: Role) => {
-    setName(newName);
-    setRole(newRole);
-  };
-
-  const signOut = () => {
-    setName('Abdelrahman');
-    setRole('customer');
-  };
-
-  return (
-    <SessionContext.Provider value={{ name, role, available, signIn, signOut, setAvailable }}>
-      {children}
-    </SessionContext.Provider>
-  );
-}
+export type { Role } from '@/models/entities/Profile';
 
 export function useSession() {
-  const ctx = useContext(SessionContext);
-  if (!ctx) throw new Error('useSession must be used inside SessionProvider');
-  return ctx;
+  const profile = useSessionStore((s) => s.profile);
+  const available = useSessionStore((s) => s.available);
+  const setAvailable = useSessionStore((s) => s.setAvailable);
+  const signOut = useSessionStore((s) => s.signOut);
+
+  return {
+    name: profile?.fullName ?? '',
+    role: profile?.role ?? 'customer',
+    userId: profile?.id ?? null,
+    available,
+    setAvailable,
+    signOut,
+  };
 }
