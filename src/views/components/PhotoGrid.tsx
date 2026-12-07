@@ -8,17 +8,18 @@ type PhotoGridProps = {
   max?: number;
   onAdd?: () => void;
   onRemove?: (index: number) => void;
+  onOpen?: (index: number) => void; // tap a photo to see it full screen
 };
 
-export default function PhotoGrid({ count = 0, uris, max = 4, onAdd, onRemove }: PhotoGridProps) {
+export default function PhotoGrid({ count = 0, uris, max = 4, onAdd, onRemove, onOpen }: PhotoGridProps) {
   const total = uris ? uris.length : count;
   const tiles = [];
   for (let i = 0; i < total; i++) {
     tiles.push(
       <Pressable
         key={uris ? uris[i] : i}
-        onPress={() => onRemove && onRemove(i)}
-        accessibilityLabel={onRemove ? `Remove photo ${i + 1}` : `Photo ${i + 1}`}
+        onPress={() => (onRemove ? onRemove(i) : onOpen && onOpen(i))}
+        accessibilityLabel={onRemove ? `Remove photo ${i + 1}` : onOpen ? `Open photo ${i + 1}` : `Photo ${i + 1}`}
         className="mr-2 mb-2 h-20 w-20 items-center justify-center overflow-hidden rounded-xl bg-brand-light">
         {uris ? (
           <Image source={{ uri: uris[i] }} style={{ width: 80, height: 80 }} />
