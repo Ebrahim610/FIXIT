@@ -1,4 +1,5 @@
 // VIEWMODEL for the technician Dashboard: the signed-in technician, their jobs and their reviews.
+// Row Level Security already returns only the jobs assigned to this technician (A3).
 import { useEffect, useState } from 'react';
 import { useRequestsStore } from '@/viewmodels/stores/useRequestsStore';
 import { useSessionStore } from '@/viewmodels/stores/useSessionStore';
@@ -27,7 +28,11 @@ export function useDashboardViewModel() {
     loadTechnicians();
   }, [refresh, loadTechnicians]);
 
-  const jobs = requests.filter((r) => r.technicianId === myId && !r.mine);
+  const jobs = requests.filter((r) => r.technicianId === myId);
+  // UC-08: finished jobs, newest first
+  const completedJobs = jobs
+    .filter((r) => r.status === 'completed')
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
 
   const toggleAvailable = async (value: boolean) => {
     if (!myId) return;
@@ -42,7 +47,9 @@ export function useDashboardViewModel() {
     toggleAvailable,
     availabilityError,
     rating: me ? me.rating.toFixed(1) : '-',
-    jobsDone: (me?.jobsDone ?? 0) + jobs.filter((r) => r.status === 'completed').length,
+    jobsDone: completedJobs.length,
+    completedJobs,
+    earned: completedJobs.reduce((sum, r) => sum + (r.estimate?.price ?? 0), 0),
     newRequests: jobs.filter((r) => r.status === 'pending'),
     activeJobs: jobs.filter((r) => ACTIVE.includes(r.status)),
     refreshing,

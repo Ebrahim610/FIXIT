@@ -5,7 +5,12 @@ import { GeoPoint } from '@/models/entities/ServiceRequest';
 import { Technician } from '@/models/entities/Technician';
 import { withDistances } from '@/models/rules/distance';
 import { getCurrentLocation, LOCATION_DENIED } from '@/models/services/location';
-import { fetchTechnicians, saveAvailability } from '@/models/repositories/technicianRepository';
+import {
+  fetchTechnicians,
+  saveAvailability,
+  saveTechnicianProfile,
+  TechnicianProfileChanges,
+} from '@/models/repositories/technicianRepository';
 
 type LoadState =
   | { kind: 'idle' }
@@ -24,6 +29,7 @@ type TechniciansState = {
   loadOnce: () => void;
   locateOnce: () => Promise<void>;
   setAvailability: (technicianId: string, available: boolean) => Promise<boolean>;
+  saveProfile: (technicianId: string, changes: TechnicianProfileChanges) => Promise<void>;
 };
 
 export const useTechniciansStore = create<TechniciansState>()((set, get) => ({
@@ -85,5 +91,12 @@ export const useTechniciansStore = create<TechniciansState>()((set, get) => ({
       change(!available);
       return false;
     }
+  },
+
+  // Edit profile: saved in Supabase first (it needs the internet), then shown in every screen.
+  // Throws when it could not be saved, so the form can show the error.
+  saveProfile: async (technicianId, changes) => {
+    await saveTechnicianProfile(technicianId, changes);
+    set({ technicians: get().technicians.map((t) => (t.id === technicianId ? { ...t, ...changes } : t)) });
   },
 }));

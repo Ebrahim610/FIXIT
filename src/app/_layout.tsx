@@ -25,7 +25,8 @@ export default function RootLayout() {
   // which redirects to the right place.
   const signedOut = status === 'signedOut';
   const isTechnician = status === 'signedIn' && role === 'technician';
-  const isCustomer = status === 'signedIn' && role !== 'technician';
+  const isCustomer = status === 'signedIn' && role === 'customer';
+  const isAdmin = status === 'signedIn' && role === 'admin';
 
   return (
     <SafeAreaProvider>
@@ -50,6 +51,11 @@ export default function RootLayout() {
         <Stack.Protected guard={isTechnician}>
           <Stack.Screen name="dashboard" />
           <Stack.Screen name="tech/jobs/[id]" />
+          <Stack.Screen name="tech/profile" />
+        </Stack.Protected>
+
+        <Stack.Protected guard={isAdmin}>
+          <Stack.Screen name="admin" />
         </Stack.Protected>
       </Stack>
     </SafeAreaProvider>

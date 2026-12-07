@@ -67,3 +67,25 @@ export async function saveAvailability(technicianId: string, available: boolean)
   const { error } = await supabase.from('technicians').update({ available }).eq('id', technicianId);
   if (error) throw error;
 }
+
+// What a technician can change on their own profile (UC-11/UC-12).
+// The column grants in 01_profiles.sql allow only these columns; rating, verified and jobs_done stay locked.
+export type TechnicianProfileChanges = Pick<Technician, 'services' | 'area' | 'about' | 'priceFrom' | 'experienceYears'>;
+
+export async function saveTechnicianProfile(technicianId: string, changes: TechnicianProfileChanges) {
+  if (!supabase) throw new Error('not configured');
+  const { data, error } = await supabase
+    .from('technicians')
+    .update({
+      services: changes.services,
+      area: changes.area,
+      about: changes.about,
+      price_from: changes.priceFrom,
+      experience_years: changes.experienceYears,
+    })
+    .eq('id', technicianId)
+    .select('id');
+  if (error) throw error;
+  // RLS hides rows you may not change: no error, but nothing was saved
+  if (data.length === 0) throw new Error('Your profile could not be saved. Please sign in again.');
+}

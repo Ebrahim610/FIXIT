@@ -12,17 +12,14 @@ type SessionState = {
   status: 'loading' | 'signedOut' | 'signedIn';
   profile: Profile | null;
   email: string | null;
-  available: boolean; // technician availability switch (saved to Supabase in task E6)
   start: () => () => void;
   signOut: () => Promise<void>;
-  setAvailable: (value: boolean) => void;
 };
 
 export const useSessionStore = create<SessionState>()((set) => ({
   status: 'loading',
   profile: null,
   email: null,
-  available: true,
 
   start: () =>
     onAuthChange(async (userId, email) => {
@@ -60,5 +57,4 @@ export const useSessionStore = create<SessionState>()((set) => ({
     set({ status: 'signedOut', profile: null, email: null });
   },
 
-  setAvailable: (value) => set({ available: value }),
 }));

@@ -19,21 +19,24 @@ export function useReviewsViewModel(technicianId: string | undefined) {
   const [sendingReply, setSendingReply] = useState(false);
 
   // 1. show the copy saved on the phone at once, 2. read the cloud copy and save it.
-  const load = async () => {
-    if (!technicianId) return;
-    setState({ kind: 'loading' });
-    let cached: Review[] | null = null;
-    try {
-      cached = await loadCachedReviews(technicianId);
-      if (cached) setReviews(cached);
-      const fresh = await fetchReviews(technicianId);
-      setReviews(fresh);
-      setState({ kind: 'success' });
-      await cacheReviews(technicianId, fresh);
-    } catch (err: any) {
-      const message = err?.message ?? 'Could not load the reviews.';
-      setState({ kind: 'error', message: cached ? `${message} Showing the reviews saved on this phone.` : message });
-    }
+  // Every state change runs inside .then, after the phone answers, never straight inside the effect below.
+  const load = () => {
+    if (!technicianId) return Promise.resolve();
+    return loadCachedReviews(technicianId)
+      .catch(() => null)
+      .then(async (cached) => {
+        if (cached) setReviews(cached);
+        setState({ kind: 'loading' });
+        try {
+          const fresh = await fetchReviews(technicianId);
+          setReviews(fresh);
+          setState({ kind: 'success' });
+          await cacheReviews(technicianId, fresh);
+        } catch (err: any) {
+          const message = err?.message ?? 'Could not load the reviews.';
+          setState({ kind: 'error', message: cached ? `${message} Showing the reviews saved on this phone.` : message });
+        }
+      });
   };
 
   useEffect(() => {

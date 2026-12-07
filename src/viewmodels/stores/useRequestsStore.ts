@@ -29,6 +29,7 @@ type RequestsState = {
   decideEstimate: (id: string, approve: boolean) => void;
   reportDispute: (id: string, reason?: string, details?: string) => void;
   markReviewed: (id: string) => void;
+  closeReport: (id: string, outcome: string) => Promise<boolean>; // admin only (RLS)
   // these three answer true when the change reached Supabase, false when it waits on the phone
   sendEstimate: (id: string, price: number, hours: number) => Promise<boolean>;
   rejectRequest: (id: string, reason: string) => Promise<boolean>;
@@ -134,6 +135,8 @@ export const useRequestsStore = create<RequestsState>()((set, get) => {
     reportDispute: (id, reason, details) => update(id, { disputed: true, disputeReason: reason, disputeDetails: details }),
 
     markReviewed: (id) => update(id, { reviewed: true }),
+
+    closeReport: (id, outcome) => update(id, { disputeOutcome: outcome }),
 
     sendEstimate: (id, price, hours) => update(id, { estimate: { price, hours, decision: 'waiting' }, status: 'accepted' }),
 

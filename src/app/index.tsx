@@ -16,5 +16,6 @@ export default function Index() {
     );
   }
   if (status === 'signedOut') return <Redirect href="/login" />;
+  if (role === 'admin') return <Redirect href="/admin" />;
   return <Redirect href={role === 'technician' ? '/dashboard' : '/home'} />;
 }

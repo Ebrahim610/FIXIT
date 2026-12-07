@@ -3,11 +3,11 @@
 import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
-import { useSession } from '@/context/session';
 import { searchTechnicians } from '@/models/rules/technicianSearch';
 import { FormErrors, hasErrors, MAX_PHOTOS, NewRequestForm, validateNewRequest } from '@/models/rules/validators';
 import { clearDraft, loadDraft, saveDraft } from '@/models/services/localStore';
 import { uploadPhoto } from '@/models/repositories/requestsRepository';
+import { useSessionStore } from '@/viewmodels/stores/useSessionStore';
 import { useRequestsStore } from '@/viewmodels/stores/useRequestsStore';
 import { useTechniciansStore } from '@/viewmodels/stores/useTechniciansStore';
 
@@ -20,7 +20,7 @@ const EMPTY_FORM: NewRequestForm = { service: '', description: '', address: '', 
 
 export function useNewRequestViewModel(technicianId: string | null, presetService?: string) {
   const addRequest = useRequestsStore((s) => s.addRequest);
-  const { name } = useSession();
+  const name = useSessionStore((s) => s.profile?.fullName ?? '');
 
   const [form, setForm] = useState<NewRequestForm>({ ...EMPTY_FORM, service: presetService ?? '' });
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
