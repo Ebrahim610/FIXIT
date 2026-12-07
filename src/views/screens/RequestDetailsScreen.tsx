@@ -7,7 +7,7 @@ import Card from '@/views/components/Card';
 import Chip from '@/views/components/Chip';
 import InfoRow from '@/views/components/InfoRow';
 import Input from '@/views/components/Input';
-import PhotoGrid from '@/views/components/PhotoGrid';
+import RequestPhotos from '@/views/components/RequestPhotos';
 import Screen from '@/views/components/Screen';
 import SectionTitle from '@/views/components/SectionTitle';
 import { EmptyState, ErrorBanner, SuccessBanner } from '@/views/components/StateViews';
@@ -52,7 +52,7 @@ export default function RequestDetailsScreen() {
         <InfoRow icon="location-outline" text={request.address} />
         <Text className="mt-1 text-sm text-ink-soft">{request.description}</Text>
         {request.photoUrls.length > 0 ? (
-          <View className="mt-3"><PhotoGrid uris={request.photoUrls} /></View>
+          <View className="mt-3"><RequestPhotos stored={request.photoUrls} /></View>
         ) : null}
       </Card>
 
