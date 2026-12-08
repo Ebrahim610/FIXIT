@@ -1,14 +1,16 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 
+// The FixIt logo (it already shows the name) with a short line under it.
 export default function BrandHeader({ subtitle }: { subtitle: string }) {
   return (
-    <View className="mb-6 mt-6 items-center">
-      <View className="h-16 w-16 items-center justify-center rounded-2xl bg-brand">
-        <Ionicons name="build" size={34} color="white" />
-      </View>
-      <Text className="mt-3 text-3xl font-bold text-ink">FixIt</Text>
-      <Text className="mt-1 text-sm text-ink-muted">{subtitle}</Text>
+    <View className="mb-6 mt-4 items-center">
+      <Image
+        source={require('../../../assets/images/logo.png')}
+        className="h-40 w-36"
+        resizeMode="contain"
+        accessibilityLabel="FixIt"
+      />
+      <Text className="mt-2 text-sm text-ink-muted">{subtitle}</Text>
     </View>
   );
 }
